@@ -4,3 +4,4 @@ pydantic==2.14.4
 python-dotenv==1.2.4
 httpx==0.29.0
 openai==3.71.0
+twilio==9.3.7

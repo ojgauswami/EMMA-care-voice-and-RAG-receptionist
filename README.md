@@ -7,14 +7,16 @@ Built by **Ompuri Gauswami** (@ojgauswami) • Architectural Tribute Inspired by
 ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.168+-green.svg)
 ![Pydantic](https://img.shields.io/badge/Pydantic-2.14+-orange.svg)
+![Twilio](https://img.shields.io/badge/Twilio-Optional-red.svg)
 ![Eval](https://img.shields.io/badge/Eval-30%20Cases%20Verified-brightgreen.svg)
 ![Cost](https://img.shields.io/badge/Cost-$0%20Stack-success.svg)
 
 ## Overview
 
-EMMA-Care is a production-ready AI receptionist system for NHS GP surgeries, inspired by QuantumLoopAI's EMMA platform. It demonstrates:
+EMMA-Care is a **hybrid AI receptionist system** for NHS GP surgeries, inspired by QuantumLoopAI's EMMA platform. It demonstrates:
 
-- **Voice AI**: Real-time speech-to-text and text-to-speech with barge-in support
+- **Web Interface**: Browser-based chat and voice with Web Speech API
+- **Phone Integration**: Optional Twilio telephony for real phone calls
 - **RAG (Retrieval-Augmented Generation)**: Grounded responses from NHS clinic knowledge base
 - **Clinical Safety**: Multi-layer guardrails for emergency detection and medical advice refusal
 - **Tool Calling**: Appointment booking, prescription requests, and GP callbacks
@@ -26,7 +28,8 @@ EMMA-Care is a production-ready AI receptionist system for NHS GP surgeries, ins
 ┌─────────────────────────────────────────────────────────────┐
 │                    Patient Interface                         │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-│  │   Voice UI  │  │  Text Chat  │  │  Demo Scenarios     │  │
+│  │   Web UI    │  │ Phone Call  │  │  Demo Scenarios     │  │
+│  │ (Browser)   │  │ (Twilio)    │  │                     │  │
 │  └─────────────┘  └─────────────┘  └─────────────────────┘  │
 └─────────────────────────────────────────────────────────────┘
                             │
@@ -85,6 +88,7 @@ EMMA-Care is a production-ready AI receptionist system for NHS GP surgeries, ins
 ### Prerequisites
 - Python 3.11+
 - Groq API key (free tier: https://console.groq.com)
+- Twilio account (optional, for phone calls: https://www.twilio.com/try-twilio)
 
 ### Installation
 
@@ -105,6 +109,7 @@ pip install -r requirements.txt
 # Set up environment variables
 cp .env.example .env
 # Edit .env and add your GROQ_API_KEY
+# Optional: Add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER for phone calls
 ```
 
 ### Running Locally
@@ -116,6 +121,22 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 # Open browser
 # http://127.0.0.1:8000
 ```
+
+### Phone Integration (Optional)
+
+To enable real phone calls with Twilio:
+
+1. **Get Twilio Trial**: Sign up at https://www.twilio.com/try-twilio (free trial includes $15 credit)
+2. **Configure .env**: Add your Twilio credentials:
+   ```env
+   TWILIO_ACCOUNT_SID=your_account_sid
+   TWILIO_AUTH_TOKEN=your_auth_token
+   TWILIO_PHONE_NUMBER=your_twilio_number
+   ```
+3. **Set Webhook URL**: In Twilio console, set webhook to `https://your-domain.com/twilio/voice`
+4. **Test**: Call your Twilio number to test the AI receptionist
+
+**Note**: Phone integration requires a public URL (use ngrok for local testing).
 
 ### Running Evaluation
 

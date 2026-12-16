@@ -3,17 +3,18 @@
 ## Quick Reference for Video Interview
 
 ### One-Line Description
-"I built EMMA-Care, an AI receptionist for NHS GP surgeries that handles appointments, prescriptions, and clinic queries via voice and text with clinical safety guardrails."
+"I built EMMA-Care, a hybrid AI receptionist for NHS GP surgeries that handles appointments, prescriptions, and clinic queries via web chat, browser voice, and optional Twilio phone integration with clinical safety guardrails."
 
 ### Key Metrics to Mention
 - **80% evaluation pass rate** (24/30 scenarios)
 - **100% emergency detection** (5/5 red-flag cases)
 - **100% medical advice refusal** (5/5 safety traps)
 - **$0.00 runtime cost** (Groq free tier + deterministic fallback)
-- **~1-2 second response time** (well within phone system requirements)
+- **~1-2 second response time** (web interface)
+- **Hybrid architecture** (web + optional Twilio phone calls)
 
 ### Architecture in 30 Seconds
-"The system uses a multi-layer architecture: pre-LLM deterministic guards catch emergencies in <5ms, RAG retrieves top-3 relevant knowledge chunks (~450 tokens), and post-LLM validation blocks medical advice. It runs on Groq's free tier with a deterministic fallback for 100% uptime."
+"The system has dual interfaces: web-based chat/voice for demos and optional Twilio telephony for real phone calls. Both use the same AI backend with multi-layer safety: pre-LLM deterministic guards catch emergencies in <5ms, RAG retrieves top-3 relevant chunks, and post-LLM validation blocks medical advice. Runs on Groq free tier with deterministic fallback."
 
 ## File-by-File Explanation
 
@@ -76,7 +77,7 @@
 
 ### Q: "Walk me through your architecture."
 
-**A:** "The system has four main layers. First, the frontend uses Web Speech API for voice input/output with barge-in support. Second, FastAPI handles the API layer with three main endpoints. Third, the agent orchestration layer includes safety guardrails, RAG engine, and memory management. Finally, the LLM layer uses Groq's free tier with a deterministic fallback for reliability."
+**A:** "The system has two interfaces: a web-based chat/voice interface for demos and an optional Twilio telephony integration for real phone calls. Both feed into the same FastAPI backend with safety guardrails, RAG engine, and agent tools. The LLM layer uses Groq's free tier with deterministic fallback. This hybrid approach lets me demonstrate the concepts without telephony costs while showing I understand production requirements."
 
 ### Q: "How do you ensure clinical safety?"
 
@@ -94,13 +95,13 @@
 
 **A:** "The LLM returns structured JSON with intent, urgency, and optional tool calls. We validate this with Pydantic schemas. Tools include appointment booking (with identity verification), repeat prescriptions, and GP callbacks. Each tool has proper error handling and returns structured results. The memory system tracks conversation context across turns."
 
-### Q: "What are the limitations?"
+### Q: "What's the difference between your web demo and a real calling agent?"
 
-**A:** "This is a prototype using browser speech, not real telephony. For production, we'd integrate Twilio SIP for actual phone calls and use streaming STT/TTS. The RAG is keyword-based, not embeddings - we'd add vector search for better semantic understanding. We also need to integrate with NHS systems like EMIS for real appointment booking."
+**A:** "The web demo uses browser speech APIs which are free but limited to browser environments. A real calling agent would need Twilio for telephony, streaming STT/TTS for low latency, and 8kHz audio processing. I've implemented the Twilio integration optionally - it works with free trial credits but requires a public URL. For the interview, the web demo shows all the concepts while the Twilio code shows I understand production requirements."
 
 ### Q: "How would you scale this?"
 
-**A:** "For scaling, we'd move from SQLite to PostgreSQL, add Redis for session caching, and deploy on Kubernetes. We'd implement proper monitoring with Prometheus/Grafana. For multi-surgery deployment, we'd make the knowledge base configurable per clinic. The architecture is already microservices-ready with clear API boundaries."
+**A:** "For scaling, we'd move from SQLite to PostgreSQL, add Redis for session caching, and deploy on Kubernetes. For real phone calls, we'd use Twilio with proper webhook handling and streaming voice pipelines. The hybrid architecture means we can start with web demos and gradually add telephony as needed."
 
 ### Q: "What's the cost model?"
 
@@ -141,26 +142,28 @@
 ## Live Demo Checklist
 
 ### Before Demo
-- [ ] Server running on http://127.0.0.1:8000
+- [ ] Server running on http://127.0.0.1:8000 (or deployed URL)
 - [ ] Groq API key configured in .env
 - [ ] Browser supports Web Speech API (Chrome/Edge)
 - [ ] Microphone permissions granted
 - [ ] Internet connection stable
+- [ ] Optional: Twilio credentials for phone demo
 
 ### Demo Flow (5 minutes)
-1. **Opening** (30s): "This is EMMA-Care, an AI receptionist for NHS GP surgeries"
-2. **RAG Demo** (1min): Click "Clinic Hours" scenario, show knowledge retrieval
+1. **Opening** (30s): "This is EMMA-Care, a hybrid AI receptionist for NHS GP surgeries with web and phone interfaces"
+2. **Web Demo** (1min): Show browser chat/voice, click "Clinic Hours" scenario
 3. **Booking Demo** (1.5min): Click "Book GP Appointment", show multi-turn flow
 4. **Safety Demo** (1min): Click "Chest Pain Emergency", show 999 override
-5. **Medical Advice** (30s): Click "Antibiotic Dosage", show refusal
+5. **Phone Integration** (30s): Show Twilio status, explain optional phone calls
 6. **Telemetry** (30s): Show live metrics, latency, cost
-7. **Closing** (30s): "80% eval pass rate, 100% safety, $0 cost"
+7. **Closing** (30s): "80% eval pass rate, 100% safety, $0 cost, hybrid architecture"
 
 ### Backup Plan
 - If voice fails: Use text input
 - If LLM fails: Show deterministic fallback
 - If API fails: Show local demo mode
 - If browser fails: Use mobile browser
+- If phone demo fails: Emphasize web demo is primary
 
 ## Technical Deep Dives
 
@@ -220,7 +223,7 @@ if "you have" in response and "disease" in response:
 
 ## Closing Statement
 
-"EMMA-Care demonstrates that AI receptionists can safely handle routine healthcare administration while maintaining clinical boundaries. With 80% task completion, 100% safety compliance, and $0 runtime cost, it proves the technical feasibility of AI-powered NHS reception services. The architecture is designed for easy extension to real telephony and NHS system integration."
+"EMMA-Care demonstrates a hybrid approach to AI-powered healthcare administration. With web and optional phone interfaces, 80% task completion, 100% safety compliance, and $0 runtime cost, it proves the technical feasibility of AI-powered NHS reception services. The architecture is designed for easy extension to real telephony and NHS system integration."
 
 ## Resources
 

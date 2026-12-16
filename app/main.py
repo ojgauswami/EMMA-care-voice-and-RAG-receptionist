@@ -25,6 +25,7 @@ from app.guardrails import SafetyGuard
 from app.rag_engine import RAGEngine
 from app.agent_tools import ToolExecutor
 from app.memory import MemoryManager
+from app.twilio_integration import setup_twilio_integration, TWILIO_ENABLED
 
 # Load environment variables
 load_dotenv()
@@ -597,6 +598,49 @@ async def get_session_state(session_id: str):
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+# Setup Twilio integration (optional)
+twilio_handler = setup_twilio_integration(app)
+
+# WebSocket endpoint for real-time voice streaming (future enhancement)
+@app.websocket("/ws/voice")
+async def websocket_voice(websocket):
+    """
+    WebSocket endpoint for real-time voice streaming.
+    This is a placeholder for future low-latency voice pipeline.
+    """
+    await websocket.accept()
+    try:
+        while True:
+            # Receive audio data or text
+            data = await websocket.receive_text()
+            
+            # Process through EMMA
+            try:
+                turn_request = TurnRequest(
+                    message=data,
+                    session_id="websocket_session",
+                    language="en-GB"
+                )
+                
+                response = await process_turn(turn_request)
+                
+                # Send response back
+                await websocket.send_json({
+                    "type": "response",
+                    "data": response.model_dump()
+                })
+                
+            except Exception as e:
+                await websocket.send_json({
+                    "type": "error",
+                    "message": str(e)
+                })
+                
+    except Exception as e:
+        print(f"WebSocket error: {e}")
+    finally:
+        await websocket.close()
 
 
 if __name__ == "__main__":
