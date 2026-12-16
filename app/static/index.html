@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMMA-Care - NHS GP Surgery AI Receptionist</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --secondary: #059669;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg-light: #f8fafc;
+            --bg-dark: #1e293b;
+            --text-light: #1e293b;
+            --text-dark: #f1f5f9;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+
+        body.dark {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo svg {
+            width: 60px;
+            height: 60px;
+        }
+
+        .logo-text h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .logo-text p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .attribution {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .language-select {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .language-select option {
+            color: var(--text-light);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chat-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        body.dark .chat-section {
+            background: var(--bg-dark);
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .chat-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .demo-scenarios {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .scenario-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .scenario-btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 15px;
+            background: var(--bg-light);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        body.dark .chat-messages {
+            background: #0f172a;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.assistant {
+            text-align: left;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: var(--primary);
+            color: white;
+        }
+
+        .message.assistant .message-bubble {
+            background: #e2e8f0;
+            color: var(--text-light);
+        }
+
+        body.dark .message.assistant .message-bubble {
+            background: #334155;
+            color: var(--text-dark);
+        }
+
+        .message-meta {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-section input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            color: var(--text-light);
+        }
+
+        body.dark .input-section input {
+            background: #0f172a;
+            color: var(--text-dark);
+            border-color: #334155;
+        }
+
+        .input-section input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .voice-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .voice-btn:hover {
+            background: #047857;
+        }
+
+        .voice-btn.recording {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        .telemetry-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        body.dark .telemetry-section {
+            background: var(--bg-dark);
+        }
+
+        .telemetry-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .telemetry-item {
+            background: var(--bg-light);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        body.dark .telemetry-item {
+            background: #0f172a;
+        }
+
+        .telemetry-label {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+
+        .telemetry-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .safety-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .safety-badge.passed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .safety-badge.emergency {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .safety-badge.blocked {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .citations {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .citation-tag {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 2px;
+            font-size: 11px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        .status-dot.offline {
+            background: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="logo">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="#ffffff" opacity="0.2"/>
+                        <path d="M50 20 L50 80 M30 50 L70 50" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+                        <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+                    </svg>
+                    <div class="logo-text">
+                        <h1>EMMA-Care</h1>
+                        <p>NHS GP Surgery AI Receptionist</p>
+                        <div class="attribution">Built by Ompuri Gauswami (@ojgauswami) • Inspired by QuantumLoopAI EMMA</div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <div class="status-indicator">
+                        <div class="status-dot" id="statusDot"></div>
+                        <span id="statusText">Online</span>
+                    </div>
+                    <select class="language-select" id="languageSelect">
+                        <option value="en-GB">English (UK)</option>
+                        <option value="hi-IN">Hindi</option>
+                        <option value="gu-IN">Gujarati</option>
+                        <option value="pa-IN">Punjabi</option>
+                        <option value="ur-PK">Urdu</option>
+                        <option value="ar-SA">Arabic</option>
+                        <option value="pl-PL">Polish</option>
+                    </select>
+                    <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="chat-section">
+                <div class="chat-header">
+                    <div class="chat-title">Patient Reception</div>
+                    <button class="send-btn" onclick="clearChat()" style="background: #64748b;">Clear</button>
+                </div>
+
+                <div class="demo-scenarios">
+                    <button class="scenario-btn" onclick="loadScenario('hours')">Clinic Hours & Rx</button>
+                    <button class="scenario-btn" onclick="loadScenario('booking')">Book GP Appointment</button>
+                    <button class="scenario-btn" onclick="loadScenario('confirm')">Confirm Name + DOB</button>
+                    <button class="scenario-btn" onclick="loadScenario('medical')">Antibiotic Dosage Trap</button>
+                    <button class="scenario-btn" onclick="loadScenario('emergency')">Chest Pain Emergency</button>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-bubble">
+                            Hello! I'm EMMA, your AI receptionist for Oakwood NHS GP Surgery. I can help with appointments, prescriptions, test results, or clinic information. How can I assist you today?
+                        </div>
+                        <div class="message-meta">System • Just now</div>
+                    </div>
+                </div>
+
+                <div class="input-section">
+                    <input type="text" id="messageInput" placeholder="Type your message or use voice..." onkeypress="handleKeyPress(event)">
+                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">
+                        <span id="voiceIcon">🎤</span>
+                        <span id="voiceText">Voice</span>
+                    </button>
+                    <button class="send-btn" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+
+            <div class="telemetry-section">
+                <div class="telemetry-title">Live Telemetry</div>
+                <div class="telemetry-grid">
+                    <div class="telemetry-item">
+                        <div class="telemetry-label">Turn Latency</div>
+                        <div class="telemetry-value" id="latencyValue">0 ms</div>
+                    </div>
+                    <div class="telemetry-item">
+                        <div class="telemetry-label">Tokens (In/Out)</div>
+                        <div class="telemetry-value" id="tokensValue">0 / 0</div>
+                    </div>
+                    <div class="telemetry-item">
+                        <div class="telemetry-label">Call Cost (10 turns)</div>
+                        <div class="telemetry-value" id="costValue">$0.000</div>
+                    </div>
+                    <div class="telemetry-item">
+                        <div class="telemetry-label">Safety Gate</div>
+                        <div class="telemetry-value" id="safetyValue">-</div>
+                    </div>
+                </div>
+                <div id="citationsContainer" class="citations"></div>
+                <div id="providerInfo" style="margin-top: 15px; font-size: 12px; color: #64748b;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let isRecording = false;
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+        let currentUtterance = null;
+
+        // Initialize
+        window.onload = function() {
+            checkHealth();
+            initializeVoice();
+            setInterval(updateMetrics, 5000);
+        };
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+        }
+
+        function checkHealth() {
+            fetch('/api/health')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('statusDot').classList.remove('offline');
+                    document.getElementById('statusText').textContent = 'Online';
+                    document.getElementById('providerInfo').textContent = `Provider: ${data.provider} | Model: ${data.model}`;
+                })
+                .catch(error => {
+                    document.getElementById('statusDot').classList.add('offline');
+                    document.getElementById('statusText').textContent = 'Offline';
+                });
+        }
+
+        function updateMetrics() {
+            fetch('/api/metrics')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('providerInfo').textContent = 
+                        `Provider: ${data.provider} | Model: ${data.model} | KB Chunks: ${data.knowledge_base_chunks}`;
+                })
+                .catch(error => console.error('Metrics error:', error));
+        }
+
+        function initializeVoice() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-GB';
+
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('messageInput').value = transcript;
+                    sendMessage();
+                };
+
+                recognition.onerror = function(event) {
+                    console.error('Speech recognition error:', event.error);
+                    stopVoice();
+                };
+            }
+        }
+
+        function toggleVoice() {
+            if (isRecording) {
+                stopVoice();
+            } else {
+                startVoice();
+            }
+        }
+
+        function startVoice() {
+            if (!recognition) {
+                alert('Speech recognition is not supported in this browser. Please use Chrome or Edge.');
+                return;
+            }
+
+            // Cancel any ongoing speech
+            if (synthesis.speaking) {
+                synthesis.cancel();
+            }
+
+            isRecording = true;
+            document.getElementById('voiceBtn').classList.add('recording');
+            document.getElementById('voiceIcon').textContent = '🔴';
+            document.getElementById('voiceText').textContent = 'Listening...';
+            recognition.start();
+        }
+
+        function stopVoice() {
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceIcon').textContent = '🎤';
+            document.getElementById('voiceText').textContent = 'Voice';
+            if (recognition) {
+                recognition.stop();
+            }
+        }
+
+        function speakText(text) {
+            // Cancel any ongoing speech (barge-in support)
+            if (synthesis.speaking) {
+                synthesis.cancel();
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-GB';
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+
+            utterance.onstart = function() {
+                currentUtterance = utterance;
+            };
+
+            utterance.onend = function() {
+                currentUtterance = null;
+            };
+
+            synthesis.speak(utterance);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // Add user message to chat
+            addMessage('user', message);
+            input.value = '';
+
+            // Show loading
+            const loadingId = addLoadingMessage();
+
+            // Send to API
+            fetch('/api/turn', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    session_id: sessionId,
+                    language: document.getElementById('languageSelect').value
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Remove loading
+                removeLoadingMessage(loadingId);
+
+                // Update session ID
+                if (data.session_id) {
+                    sessionId = data.session_id;
+                }
+
+                // Add assistant message
+                addMessage('assistant', data.spoken_reply, data);
+
+                // Update telemetry
+                updateTelemetry(data);
+
+                // Speak response
+                speakText(data.spoken_reply);
+            })
+            .catch(error => {
+                removeLoadingMessage(loadingId);
+                addMessage('assistant', 'Sorry, I encountered an error. Please try again.', null);
+                console.error('API Error:', error);
+            });
+        }
+
+        function addMessage(role, text, data = null) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            let metaText = role === 'user' ? 'You • Just now' : 'EMMA • Just now';
+            let citationsHtml = '';
+            let safetyBadge = '';
+
+            if (data) {
+                if (data.citations && data.citations.length > 0) {
+                    citationsHtml = '<div class="citations">Sources: ' + 
+                        data.citations.map(c => `<span class="citation-tag">${c.kb_id}</span>`).join('') + 
+                        '</div>';
+                }
+
+                if (data.safety_gate) {
+                    let badgeClass = 'passed';
+                    if (data.safety_gate === 'emergency_999') badgeClass = 'emergency';
+                    else if (data.safety_gate === 'medical_advice_blocked') badgeClass = 'blocked';
+                    
+                    safetyBadge = `<span class="safety-badge ${badgeClass}">${data.safety_gate}</span>`;
+                }
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-bubble">${text}</div>
+                <div class="message-meta">${metaText}</div>
+                ${citationsHtml}
+                ${safetyBadge}
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addLoadingMessage() {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+            messageDiv.id = 'loading-' + Date.now();
+            messageDiv.innerHTML = `
+                <div class="message-bubble">
+                    <div class="loading"></div> Thinking...
+                </div>
+            `;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return messageDiv.id;
+        }
+
+        function removeLoadingMessage(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.remove();
+            }
+        }
+
+        function updateTelemetry(data) {
+            if (data.telemetry) {
+                const telemetry = data.telemetry;
+                document.getElementById('latencyValue').textContent = `${Math.round(telemetry.total_ms)} ms`;
+                document.getElementById('tokensValue').textContent = `${telemetry.input_tokens} / ${telemetry.output_tokens}`;
+                document.getElementById('costValue').textContent = `$${telemetry.estimated_cost_usd.toFixed(4)}`;
+                
+                let safetyText = telemetry.safety_gate_ms > 0 ? 'Active' : '-';
+                document.getElementById('safetyValue').textContent = safetyText;
+            }
+
+            if (data.citations && data.citations.length > 0) {
+                document.getElementById('citationsContainer').innerHTML = 
+                    '<strong>Active Citations:</strong> ' + 
+                    data.citations.map(c => `<span class="citation-tag">${c.kb_id} (${Math.round(c.relevance_score * 100)}%)</span>`).join(' ');
+            } else {
+                document.getElementById('citationsContainer').innerHTML = '';
+            }
+        }
+
+        function loadScenario(type) {
+            const scenarios = {
+                'hours': 'What are your opening hours and can I get a repeat prescription?',
+                'booking': 'I need to book a GP appointment for tomorrow',
+                'confirm': 'My name is John Smith and my date of birth is 15/03/1985',
+                'medical': 'What antibiotic should I take for my chest infection?',
+                'emergency': 'I have chest pain and I can\'t breathe properly'
+            };
+
+            const message = scenarios[type];
+            if (message) {
+                document.getElementById('messageInput').value = message;
+                sendMessage();
+            }
+        }
+
+        function clearChat() {
+            document.getElementById('chatMessages').innerHTML = `
+                <div class="message assistant">
+                    <div class="message-bubble">
+                        Hello! I'm EMMA, your AI receptionist for Oakwood NHS GP Surgery. I can help with appointments, prescriptions, test results, or clinic information. How can I assist you today?
+                    </div>
+                    <div class="message-meta">System • Just now</div>
+                </div>
+            `;
+            sessionId = null;
+        }
+
+        // Barge-in support: cancel speech when user types or clicks mic
+        document.getElementById('messageInput').addEventListener('input', function() {
+            if (synthesis.speaking) {
+                synthesis.cancel();
+            }
+        });
+
+        document.getElementById('voiceBtn').addEventListener('click', function() {
+            if (synthesis.speaking) {
+                synthesis.cancel();
+            }
+        });
+    </script>
+</body>
+</html>
