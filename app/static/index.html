@@ -50,6 +50,11 @@
             --transition-slow: 500ms ease-in-out;
         }
 
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
@@ -60,6 +65,7 @@
 
         /* Header */
         .header {
+            width: 100%;
             background: linear-gradient(135deg, var(--nhs-blue) 0%, var(--nhs-blue-light) 100%);
             color: white;
             padding: 0;
@@ -744,30 +750,124 @@
 
         /* Responsive Design */
         @media (max-width: 768px) {
+            .header-container {
+                padding: 12px 14px;
+            }
+
             .header-content {
-                height: 70px;
-                padding: 0 16px;
+                height: auto;
+                flex-wrap: wrap;
+                gap: 10px;
+                padding: 0;
+            }
+
+            .brand {
+                gap: 10px;
+                min-width: 0;
+                flex: 1 1 100%;
+            }
+
+            .brand-logo {
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                flex-shrink: 0;
+            }
+
+            .brand-logo svg {
+                width: 24px;
+                height: 24px;
+            }
+
+            .brand-text {
+                min-width: 0;
             }
 
             .brand-text h1 {
-                font-size: 20px;
+                font-size: 18px;
+                line-height: 1.2;
+                margin: 0;
             }
 
             .brand-text p {
                 font-size: 12px;
+                line-height: 1.25;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .header-actions {
+                width: 100%;
+                gap: 8px;
+                flex-wrap: nowrap;
+                justify-content: space-between;
+            }
+
+            .status-badge {
+                padding: 6px 12px;
+                font-size: 12px;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+
+            .language-select {
+                flex: 1;
+                min-width: 0;
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+
+            .theme-toggle {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+                flex-shrink: 0;
             }
 
             .main-container {
-                padding: 20px 16px;
-                gap: 20px;
+                padding: 16px 12px;
+                gap: 16px;
+                min-height: auto;
             }
 
             .chat-section {
                 border-radius: 16px;
             }
 
+            .chat-header {
+                padding: 16px;
+            }
+
+            .chat-header-top {
+                margin-bottom: 12px;
+                gap: 10px;
+            }
+
+            .demo-section {
+                padding: 14px 16px;
+            }
+
+            .chat-messages {
+                padding: 16px 12px;
+                min-height: 260px;
+                max-height: 460px;
+            }
+
+            .message-avatar {
+                width: 30px;
+                height: 30px;
+                font-size: 14px;
+                margin: 0 8px 0 0;
+            }
+
+            .message.user .message-avatar {
+                margin: 0 0 0 8px;
+            }
+
             .telemetry-section {
                 position: static;
+                padding: 18px;
             }
 
             .demo-scenarios {
@@ -780,12 +880,12 @@
             }
 
             .message-content {
-                max-width: 85%;
+                max-width: 82%;
             }
 
             .input-container {
                 flex-direction: column;
-                gap: 12px;
+                gap: 10px;
             }
 
             .message-input {
@@ -1048,9 +1148,14 @@
             fetch('/api/metrics')
                 .then(response => response.json())
                 .then(data => {
+                    const rb = data.rag_backend || {};
+                    const ragLabel = rb.vector_search_enabled
+                        ? `${rb.backend} (${rb.embedding_model})`
+                        : (rb.backend || 'bm25');
                     document.getElementById('providerInfo').innerHTML = 
                         `<strong>Provider:</strong> ${data.provider}<br>` +
                         `<strong>Model:</strong> ${data.model}<br>` +
+                        `<strong>RAG Engine:</strong> ${ragLabel}<br>` +
                         `<strong>KB Chunks:</strong> ${data.knowledge_base_chunks}<br>` +
                         `<strong>Available Slots:</strong> ${data.available_slots}`;
                 })
