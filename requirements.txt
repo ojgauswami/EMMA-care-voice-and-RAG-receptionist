@@ -5,3 +5,7 @@ python-dotenv==1.2.4
 httpx==0.29.0
 openai==3.71.0
 twilio==9.3.7
+numpy>=1.26.0
+faiss-cpu>=1.8.0
+rank-bm25>=0.2.2
+fastembed>=0.3.0

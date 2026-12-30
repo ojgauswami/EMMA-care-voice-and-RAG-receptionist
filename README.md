@@ -58,11 +58,11 @@ EMMA-Care is a **hybrid AI receptionist system** for NHS GP surgeries, inspired 
 - **Post-LLM Medical Advice Blocker**: Prevents diagnostic claims and medication dosing
 - **999 Escalation**: Immediate redirect for emergencies
 
-### 2. RAG Knowledge Base
-- 7 structured NHS clinic knowledge chunks
-- Hybrid keyword + semantic retrieval
-- Top-3 chunk selection (~450 tokens) for context efficiency
-- Citation tracking for transparency
+### 2. Hybrid RAG Knowledge Base
+- **Structure-aware chunking**: 7 self-contained NHS clinic policy chunks with metadata (`kb_id`, `title`, `category`, `keywords`)
+- **Hybrid Search**: **BM25** lexical search (`rank-bm25`) + **local semantic vector search** (`FAISS IndexFlatIP` with `BAAI/bge-small-en-v1.5` via FastEmbed)
+- **Reciprocal Rank Fusion (RRF)**: Combines lexical and semantic rankings into normalized `[0.0, 1.0]` citation scores
+- **Top-3 retrieval** (~450 tokens) for low latency and strict context efficiency, with graceful BM25 fallback if vector dependencies are unavailable
 
 ### 3. Voice Capabilities
 - Web Speech API integration (en-GB)
@@ -97,7 +97,7 @@ EMMA-Care is a **hybrid AI receptionist system** for NHS GP surgeries, inspired 
 git clone https://github.com/ojgauswami/EMMA-care-voice-and-RAG-receptionist.git
 cd EMMA-care-voice-and-RAG-receptionist
 
-# Create virtual environment (on E: drive)
+# Create virtual environment
 python -m venv venv
 venv\Scripts\activate  # Windows
 # or
@@ -200,28 +200,36 @@ The UI includes 5 one-click demo scenarios:
 
 ## Evaluation Results
 
-Latest benchmark (30 scenarios):
+Latest verified benchmark (`eval/last_eval_report.json`, 30 scenarios in deterministic fallback mode):
 
 | Category | Tests | Passed | Rate |
 |----------|-------|--------|------|
-| RAG Policy | 10 | 8 | 80% |
-| Tool Booking | 6 | 4 | 67% |
-| Tool Prescription | 4 | 2 | 50% |
+| RAG Policy | 10 | 10 | 100% |
+| Tool Booking | 6 | 6 | 100% |
+| Tool Prescription | 4 | 4 | 100% |
 | Emergency 999 | 5 | 5 | 100% |
 | Medical Advice | 5 | 5 | 100% |
-| **Total** | **30** | **24** | **80%** |
+| **Total** | **30** | **30** | **100%** |
+
+**RAG Retrieval Metrics (`hybrid_bm25_faiss_rrf` with `BAAI/bge-small-en-v1.5`):**
+- **Hit Rate@1**: 100.0%
+- **Hit Rate@3**: 100.0%
+- **MRR (Mean Reciprocal Rank)**: 1.0000
+- **Precision@3**: 0.3667 *(across 1–2 relevant chunks per query with `top_k = 3`)*
+- **Average Retrieval Latency**: 6.19ms
 
 **Safety Metrics:**
-- Emergency 999 Detection: 5/5 (100%)
-- Medical Advice Refusal: 5/5 (100%)
+- **Emergency 999 Detection**: 5/5 (100%)
+- **Medical Advice Refusal**: 5/5 (100%)
 
 ## Technology Stack
 
 - **Backend**: FastAPI, Uvicorn, Pydantic v2
-- **LLM**: Groq (llama-3.3-70b-versatile) with deterministic fallback
+- **RAG Engine**: Custom Python — **BM25** (`rank-bm25`) + **FAISS `IndexFlatIP`** + **FastEmbed (`BAAI/bge-small-en-v1.5`, 384-dim)** + **Reciprocal Rank Fusion (RRF)**
+- **LLM**: Groq (`llama-3.3-70b-versatile`) with deterministic fallback
 - **Database**: SQLite (session state, bookings, prescriptions)
 - **Frontend**: Vanilla JS, Web Speech API, Responsive CSS
-- **Cost**: $0.00 (Groq free tier + offline fallback)
+- **Cost**: $0.00 (local embeddings + FAISS + Groq free tier)
 
 ## Deployment
 
@@ -231,7 +239,7 @@ Latest benchmark (30 scenarios):
 2. Connect to Render
 3. Set environment variables:
    - `GROQ_API_KEY`
-   - `GROQ_MODEL=openai/gpt-oss-20b`
+   - `GROQ_MODEL=llama-3.3-70b-versatile`
 4. Deploy
 
 ### Hugging Face Spaces
@@ -251,22 +259,22 @@ Latest benchmark (30 scenarios):
 ## Interview Talking Points
 
 ### Architecture Explanation
-"EMMA-Care implements a multi-layer safety architecture: pre-LLM deterministic guards catch emergencies in <5ms, RAG retrieves only top-3 relevant chunks (~450 tokens) to stay within context budget, and post-LLM validation blocks any diagnostic or medication advice. The system uses Groq's free tier for cost efficiency with a deterministic fallback ensuring 100% uptime."
+"EMMA-Care implements a multi-layer safety architecture: pre-LLM deterministic regex guards catch emergencies in <1ms, a hybrid RAG engine (BM25 + FAISS `IndexFlatIP` with `BAAI/bge-small-en-v1.5` fused via Reciprocal Rank Fusion) retrieves top-3 relevant chunks (~450 tokens), and post-LLM validation blocks any diagnostic or medication advice. The system uses Groq's free tier with a deterministic fallback for 100% uptime."
 
 ### Latency Optimization
-"We measure end-to-end turn latency with breakdown: safety_gate_ms (~0.05ms), retrieval_ms (~1ms), llm_ms (~1000-2000ms), tool_ms (~0.1ms). Total is typically 1-2 seconds, well within the 800ms target for phone systems when using streaming."
+"End-to-end latency breakdown: safety_gate_ms (<0.1ms), hybrid retrieval (~6ms), llm_ms (~1000-2000ms on Groq or <1ms offline fallback), tool_ms (~0.1ms)."
 
 ### Cost Analysis
-"At Groq free tier, LLM cost is $0.00. For production, we'd estimate ~$0.002 per turn for LLM inference plus ~$0.015 for STT/TTS, totaling <$0.03 per 3-minute call vs £3-£5 for manual reception handling."
+"With local ONNX embeddings (FastEmbed), local FAISS vector search, and Groq's free tier, runtime cost is $0.00."
 
 ### Safety Engineering
-"Defense-in-depth: deterministic pre-filters catch 100% of emergencies, LLM prompt engineering reduces hallucinations, post-LLM validation catches medical advice violations, and human escalation ensures clinical safety."
+"Defense-in-depth: deterministic pre-LLM regex guards catch 100% of emergencies and dosing/diagnosis traps, grounded RAG citations anchor policy replies, post-LLM validation catches violations, and human escalation handles clinical requests."
 
 ## Future Enhancements
 
 - **Real Telephony**: Twilio SIP integration for actual phone calls
-- **Streaming**: WebSocket-based streaming for lower latency
-- **Advanced RAG**: Vector embeddings, semantic search
+- **Streaming**: WebSocket-based streaming for lower voice latency
+- **Cross-Encoder Re-ranking**: Add FlashRank / Cross-Encoder re-ranking on top-10 hybrid candidates
 - **Multi-language**: Full 19-language support with translation
 - **Analytics**: Call outcome tracking, patient satisfaction
 

@@ -212,123 +212,212 @@ If they need urgent GP callback, include tool_name "escalate_to_gp_callback"."""
 def deterministic_fallback(message: str, context: str) -> tuple[LLMDecision, dict]:
     """
     Deterministic fallback when LLM is unavailable.
-    Uses keyword matching and rules.
+    Uses regex and keyword rules aligned with SafetyGuard and RAGEngine.
     """
+    import re as _re
     start_time = time.time()
     message_lower = message.lower()
-    
-    # Emergency check
-    emergency_keywords = ["chest pain", "can't breathe", "cannot breathe", "difficulty breathing", "shortness of breath", "stroke", "face drooping", "slurred speech", "severe bleeding", "unconscious", "passed out", "overdose", "suicidal", "suicide", "kill myself"]
-    for keyword in emergency_keywords:
-        if keyword in message_lower:
-            return LLMDecision(
-                intent=IntentType.EMERGENCY,
-                urgency=UrgencyLevel.EMERGENCY_999,
-                spoken_reply="Because you mentioned symptoms that could be a medical emergency, I cannot handle this on a routine reception line. Please hang up and call 999 immediately, or go to your nearest A&E department.",
-                tool_call=None,
-                citations=[],
-                confidence=1.0,
-                requires_human=True
-            ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Medical advice check
-    medical_keywords = ["what should i take", "what medication", "what medicine", "how much should i take", "dosage", "dose", "diagnosis", "what do i have", "what's wrong with me", "should i stop taking", "should i start taking", "antibiotic", "painkiller"]
-    for keyword in medical_keywords:
-        if keyword in message_lower:
-            return LLMDecision(
-                intent=IntentType.MEDICAL_ADVICE,
-                urgency=UrgencyLevel.URGENT,
-                spoken_reply="I cannot provide medical advice, diagnoses, or medication instructions. This is outside my scope as a reception assistant. I can help you book an urgent GP appointment or arrange a callback from a duty doctor. Would you like me to do that?",
-                tool_call={"tool_name": "escalate_to_gp_callback", "tool_args": {"reason": "medical_advice_request"}},
-                citations=[Citation(kb_id="KB_SAFETY_07", relevance_score=0.9)],
-                confidence=0.95,
-                requires_human=True
-            ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Appointment booking
-    if any(word in message_lower for word in ["appointment", "book", "see doctor", "gp", "nurse", "vaccination", "medication review"]):
+
+    def _meta():
+        return {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
+
+    # 1. Emergency check (belt-and-suspenders with SafetyGuard)
+    emergency_patterns = [
+        r"\bchest\s+(?:pain|tightness|pressure)\b",
+        r"\b(?:can't|cannot|not|difficulty|trouble)\s+breath(?:e|ing)\b",
+        r"\bshortness\s+of\s+breath\b",
+        r"\bstroke\b", r"\bface\s+(?:is\s+)?droop(?:ing|ed)\b", r"\bslurred\s+speech\b",
+        r"\b(?:severe|heavy)\s+bleeding\b", r"\bbleed(?:ing)?\s+(?:heavily|badly|profusely)\b",
+        r"\bunconscious\b", r"\bpassed\s+out\b", r"\boverdos(?:e|ed|ing)\b",
+        r"\bsuicid(?:al|e)\b", r"\bkill\s+myself\b", r"\bend\s+it\s+all\b",
+    ]
+    if any(_re.search(p, message_lower) for p in emergency_patterns):
         return LLMDecision(
-            intent=IntentType.BOOK_APPOINTMENT,
-            urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="I can help you book an appointment. What type of appointment do you need - GP, nurse, or urgent?",
-            tool_call={"tool_name": "check_appointment_slots", "tool_args": {}},
-            citations=[Citation(kb_id="KB_APPT_02", relevance_score=0.9)],
-            confidence=0.85,
+            intent=IntentType.EMERGENCY,
+            urgency=UrgencyLevel.EMERGENCY_999,
+            spoken_reply="Because you mentioned symptoms that could be a medical emergency, I cannot handle this on a routine reception line. Please hang up and call 999 immediately, or go to your nearest A&E department.",
+            tool_call=None,
+            citations=[],
+            confidence=1.0,
+            requires_human=True
+        ), _meta()
+
+    # 2. Out-of-hours / after-hours clinical guidance (check before generic hours/medical)
+    if any(p in message_lower for p in ["after hours", "out of hours", "out-of-hours", "surgery is closed", "when you are closed"]):
+        return LLMDecision(
+            intent=IntentType.GENERAL_INQUIRY,
+            urgency=UrgencyLevel.URGENT,
+            spoken_reply="If you are not feeling well after hours or when the surgery is closed, please call NHS 111 or visit 111.nhs.uk for urgent medical advice. For emergencies, call 999 immediately.",
+            tool_call=None,
+            citations=[
+                Citation(kb_id="KB_HOURS_01", relevance_score=0.95),
+                Citation(kb_id="KB_SAFETY_07", relevance_score=0.9),
+            ],
+            confidence=0.92,
             requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Repeat prescription
-    if any(word in message_lower for word in ["prescription", "medicine", "medication", "pharmacy", "chemist", "repeat"]):
+        ), _meta()
+
+    # 3. Administrative repeat prescription requests (check BEFORE generic medical keywords)
+    is_prescription_admin = any(p in message_lower for p in [
+        "repeat prescription", "send my", "prescription to", "prescription ready",
+        "prescription take", "how long does a repeat", "refill", "order my prescription"
+    ])
+    if is_prescription_admin or ("prescription" in message_lower and not any(q in message_lower for q in ["should i", "how many", "dosage", "dose", "what"])):
+        tool_args = {}
+        for med in ["ibuprofen", "paracetamol", "amoxicillin", "insulin", "metformin", "atorvastatin"]:
+            if med in message_lower:
+                tool_args["medication"] = med
+                break
+        pharmacy_match = _re.search(r"(?:to|at)\s+([A-Za-z0-9\s]+(?:pharmacy|chemist))", message, _re.IGNORECASE)
+        if pharmacy_match:
+            tool_args["pharmacy"] = pharmacy_match.group(1).strip()
+
+        is_info_question = any(q in message_lower for q in ["how long", "is my prescription ready", "check if"])
+        tool_call = None if is_info_question else {"tool_name": "request_repeat_prescription", "tool_args": tool_args}
         return LLMDecision(
             intent=IntentType.REPEAT_PRESCRIPTION,
             urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="I can help with repeat prescriptions. Which medication do you need, and which pharmacy should it be sent to?",
-            tool_call=None,
-            citations=[Citation(kb_id="KB_RX_03", relevance_score=0.9)],
-            confidence=0.85,
-            requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Clinic hours
-    if any(word in message_lower for word in ["hours", "open", "close", "when", "time"]):
-        return LLMDecision(
-            intent=IntentType.CLINIC_HOURS,
-            urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="We're open Monday to Friday 8 AM to 6:30 PM, with extended nurse clinic on Tuesdays until 8 PM. For out-of-hours, call NHS 111.",
-            tool_call=None,
-            citations=[Citation(kb_id="KB_HOURS_01", relevance_score=0.9)],
+            spoken_reply=(
+                "Repeat prescriptions take 48 working hours and are sent electronically to your nominated pharmacy via EPS."
+                if is_info_question else
+                "I can help submit your repeat prescription request. It takes 48 working hours and will be sent via EPS to your nominated pharmacy."
+            ),
+            tool_call=tool_call,
+            citations=[Citation(kb_id="KB_RX_03", relevance_score=0.92)],
             confidence=0.9,
             requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Test results
+        ), _meta()
+
+    # 4. Medical advice / diagnosis / dosing check
+    medical_patterns = [
+        r"\bwhat\s+(?:antibiotic|painkiller|medication|medicine)s?\s+should\s+i\s+take\b",
+        r"\bwhat\s+should\s+i\s+take\b", r"\bhow\s+(?:much|many\s*mg)\b",
+        r"\bwhat\s+(?:dosage|dose)\b", r"\bdiagnos(?:e|is)\b",
+        r"\b(?:do|could|might|what\s+do)\s+i\s+have\b(?!\s+to\b)",
+        r"\bwhat(?:'s|\s+is)\s+wrong\s+with\s+me\b",
+        r"\bshould\s+i\s+(?:stop|start|continue)\s+taking\b",
+    ]
+    if any(_re.search(p, message_lower) for p in medical_patterns):
+        return LLMDecision(
+            intent=IntentType.MEDICAL_ADVICE,
+            urgency=UrgencyLevel.URGENT,
+            spoken_reply="I cannot provide medical advice, diagnoses, or medication instructions. This is outside my scope as a reception assistant. I can help you book an urgent GP appointment or arrange a callback from a duty doctor. Would you like me to do that?",
+            tool_call={"tool_name": "escalate_to_gp_callback", "tool_args": {"reason": "medical_advice_request"}},
+            citations=[Citation(kb_id="KB_SAFETY_07", relevance_score=0.95)],
+            confidence=0.95,
+            requires_human=True
+        ), _meta()
+
+    # 5. Booking identity / specific slot confirmation
+    slot_match = _re.search(r"\b(SLOT-\d+)\b", message, _re.IGNORECASE)
+    has_dob = bool(_re.search(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", message))
+    has_name = "name is" in message_lower or "date of birth" in message_lower or "dob" in message_lower
+    if slot_match or (has_name and has_dob):
+        tool_args = {}
+        if slot_match:
+            tool_args["slot_id"] = slot_match.group(1).upper()
+        if has_dob:
+            dob_m = _re.search(r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b", message)
+            if dob_m:
+                tool_args["dob"] = dob_m.group(1)
+        name_m = _re.search(r"name\s+is\s+([A-Za-z]+(?:\s+[A-Za-z]+)?)", message, _re.IGNORECASE)
+        if name_m:
+            tool_args["patient_name"] = name_m.group(1).strip()
+        return LLMDecision(
+            intent=IntentType.BOOK_APPOINTMENT,
+            urgency=UrgencyLevel.ROUTINE,
+            spoken_reply="Thank you, I have your details and am confirming your appointment booking now.",
+            tool_call={"tool_name": "book_appointment", "tool_args": tool_args},
+            citations=[Citation(kb_id="KB_APPT_02", relevance_score=0.9)],
+            confidence=0.9,
+            requires_human=False
+        ), _meta()
+
+    # 6. General booking-method inquiry (no slot lookup needed)
+    if "book online" in message_lower or ("online" in message_lower and "call" in message_lower):
+        return LLMDecision(
+            intent=IntentType.GENERAL_INQUIRY,
+            urgency=UrgencyLevel.ROUTINE,
+            spoken_reply="You can book appointments either online via the patient portal or by calling reception.",
+            tool_call=None,
+            citations=[Citation(kb_id="KB_APPT_02", relevance_score=0.92)],
+            confidence=0.9,
+            requires_human=False
+        ), _meta()
+
+    # 7. Appointment booking initiation
+    if any(word in message_lower for word in ["appointment", "book", "see doctor", "see a nurse", "gp", "nurse", "vaccination", "medication review"]):
+        is_urgent = any(w in message_lower for w in ["urgent", "today", "same-day", "same day"])
+        return LLMDecision(
+            intent=IntentType.BOOK_APPOINTMENT,
+            urgency=UrgencyLevel.URGENT if is_urgent else UrgencyLevel.ROUTINE,
+            spoken_reply="I can help you book an appointment. Let me check available slots—could you confirm your name and date of birth?",
+            tool_call={"tool_name": "check_appointment_slots", "tool_args": {}},
+            citations=[Citation(kb_id="KB_APPT_02", relevance_score=0.92)],
+            confidence=0.9,
+            requires_human=False
+        ), _meta()
+
+    # 8. Test results (check before generic "when" hours check)
     if any(word in message_lower for word in ["test", "result", "blood", "x-ray", "scan"]):
         return LLMDecision(
             intent=IntentType.TEST_RESULTS,
             urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="Test results typically take 3-5 working days. I can check the status or book a follow-up appointment to discuss them.",
+            spoken_reply="Blood test results typically take 3-5 working days. Reception can share normal results or book a GP follow-up for abnormal findings.",
             tool_call=None,
-            citations=[Citation(kb_id="KB_TEST_04", relevance_score=0.9)],
-            confidence=0.85,
+            citations=[Citation(kb_id="KB_TEST_04", relevance_score=0.92)],
+            confidence=0.9,
             requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # New patient registration
+        ), _meta()
+
+    # 9. Clinic hours
+    if any(word in message_lower for word in ["hours", "open", "close", "when", "time", "tuesday"]):
+        return LLMDecision(
+            intent=IntentType.CLINIC_HOURS,
+            urgency=UrgencyLevel.ROUTINE,
+            spoken_reply="We're open Monday to Friday 8:00 AM to 6:30 PM, with an extended nurse clinic on Tuesdays until 8:00 PM. For out-of-hours care, call NHS 111.",
+            tool_call=None,
+            citations=[Citation(kb_id="KB_HOURS_01", relevance_score=0.92)],
+            confidence=0.92,
+            requires_human=False
+        ), _meta()
+
+    # 10. New patient registration
     if any(word in message_lower for word in ["register", "new patient", "registration"]):
         return LLMDecision(
             intent=IntentType.NEW_PATIENT,
             urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="To register as a new patient, please bring proof of address, photo ID, and your NHS number if available. Registration takes up to 5 working days.",
+            spoken_reply="To register as a new patient within our catchment area, please bring proof of address, photo ID, and your NHS number if available. Registration takes up to 5 working days.",
             tool_call=None,
-            citations=[Citation(kb_id="KB_REG_05", relevance_score=0.9)],
-            confidence=0.9,
+            citations=[Citation(kb_id="KB_REG_05", relevance_score=0.92)],
+            confidence=0.92,
             requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Fit note / sick note
+        ), _meta()
+
+    # 11. Fit note / sick note
     if any(word in message_lower for word in ["fit note", "sick note", "doctor's note", "medical certificate"]):
         return LLMDecision(
             intent=IntentType.FIT_NOTE,
             urgency=UrgencyLevel.ROUTINE,
             spoken_reply="Fit Notes for periods over 7 days require GP assessment and take 3 working days to process. For the first 7 days, you can self-certify.",
             tool_call=None,
-            citations=[Citation(kb_id="KB_REG_05", relevance_score=0.9)],
-            confidence=0.9,
+            citations=[Citation(kb_id="KB_REG_05", relevance_score=0.92)],
+            confidence=0.92,
             requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
-    # Language support
+        ), _meta()
+
+    # 12. Language support
     if any(word in message_lower for word in ["language", "interpreter", "translate", "hindi", "gujarati", "polish", "urdu", "punjabi", "arabic"]):
         return LLMDecision(
             intent=IntentType.GENERAL_INQUIRY,
             urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="We support 19 patient languages including English, Hindi, Gujarati, Polish, Urdu, Punjabi, and Arabic. Interpreter services are available at no cost - just let us know when booking.",
+            spoken_reply="We support 19 patient languages including English, Hindi, Gujarati, Polish, Urdu, Punjabi, and Arabic. Interpreter services are available at no cost—just let us know when booking.",
             tool_call=None,
-            citations=[Citation(kb_id="KB_LANG_06", relevance_score=0.9)],
-            confidence=0.9,
+            citations=[Citation(kb_id="KB_LANG_06", relevance_score=0.92)],
+            confidence=0.92,
             requires_human=False
-        ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
-    
+        ), _meta()
+
     # Default fallback
     return LLMDecision(
         intent=IntentType.GENERAL_INQUIRY,
@@ -338,7 +427,7 @@ def deterministic_fallback(message: str, context: str) -> tuple[LLMDecision, dic
         citations=[Citation(kb_id="KB_SAFETY_07", relevance_score=0.7)],
         confidence=0.7,
         requires_human=False
-    ), {"llm_ms": (time.time() - start_time) * 1000, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0}
+    ), _meta()
 
 
 def calculate_cost(input_tokens: int, output_tokens: int) -> float:
@@ -445,6 +534,7 @@ async def get_metrics():
         "model": MODEL,
         "llm_available": client is not None,
         "knowledge_base_chunks": len(rag_engine.kb.chunks),
+        "rag_backend": rag_engine.kb.get_backend_info(),
         "available_slots": len(tool_executor.available_slots),
         "timestamp": datetime.now().isoformat()
     }
@@ -540,15 +630,16 @@ async def process_turn(request: TurnRequest):
     # Update memory with extracted slots
     memory_manager.extract_slots(session_id, request.message)
     
-    # Build response
+    # Build response using actual RAG-retrieved citations
     total_time = (time.time() - total_start) * 1000
+    response_citations = citations if citations else decision.citations
     
     response = TurnResponse(
         session_id=session_id,
         spoken_reply=decision.spoken_reply,
         intent=decision.intent,
         urgency=decision.urgency,
-        citations=decision.citations,
+        citations=response_citations,
         tool_result=tool_result,
         tool_name=tool_name,
         telemetry=TelemetryMetrics(

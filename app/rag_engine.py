@@ -1,170 +1,314 @@
 """
-EMMA-Care Voice & RAG Receptionist - RAG Engine
-Knowledge base retrieval with hybrid BM25/keyword search
+EMMA-Care Voice & RAG Receptionist - Hybrid RAG Engine
+Combines BM25 lexical retrieval with local semantic vector search
+(FastEmbed BAAI/bge-small-en-v1.5 + FAISS IndexFlatIP) via Reciprocal Rank Fusion (RRF).
+Falls back gracefully to BM25-only if vector dependencies are unavailable.
 """
 
 import re
 import time
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
+
+import numpy as np
 from app.schemas import Citation
+
+try:
+    from rank_bm25 import BM25Okapi
+    HAS_BM25 = True
+except ImportError:
+    HAS_BM25 = False
+
+try:
+    import faiss
+    from fastembed import TextEmbedding
+    HAS_VECTOR_RAG = True
+except ImportError:
+    HAS_VECTOR_RAG = False
+
+
+DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+RRF_K = 60
+
+STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "do", "does",
+    "for", "from", "have", "how", "i", "i'm", "if", "in", "is", "it", "me", "my",
+    "of", "on", "or", "should", "the", "to", "what", "when", "where", "will", "with",
+    "you", "your",
+}
+
+
+def tokenize(text: str) -> List[str]:
+    """Lowercase alphanumeric tokenizer with light stop-word removal for BM25."""
+    tokens = re.findall(r"[a-z0-9]+", text.lower())
+    filtered = [t for t in tokens if t not in STOP_WORDS]
+    return filtered if filtered else tokens
 
 
 class KnowledgeBase:
-    """NHS GP Surgery knowledge base with semantic chunks"""
-    
-    def __init__(self):
+    """NHS GP Surgery structured knowledge base with BM25 + FAISS vector indices."""
+
+    def __init__(self, embedding_model: str = DEFAULT_EMBEDDING_MODEL, enable_vectors: bool = True):
+        self.embedding_model_name = embedding_model
         self.chunks = self._load_knowledge_base()
-        self.chunk_keywords = self._extract_keywords()
-    
+        self.chunk_keywords = {c["kb_id"]: c.get("keywords", []) for c in self.chunks}
+
+        # Combined searchable text per chunk (title + content + keywords)
+        self._documents = [
+            f"{c['title']}. {c['content']} Keywords: {', '.join(c.get('keywords', []))}"
+            for c in self.chunks
+        ]
+
+        # Initialize BM25 lexical index
+        self._bm25: Optional[Any] = None
+        if HAS_BM25:
+            tokenized_docs = [tokenize(doc) for doc in self._documents]
+            self._bm25 = BM25Okapi(tokenized_docs)
+
+        # Initialize local FAISS vector index with open-source BGE embeddings
+        self._embedder: Optional[Any] = None
+        self._faiss_index: Optional[Any] = None
+        self._vector_dim: int = 0
+        self.backend: str = "bm25_only" if HAS_BM25 else "keyword_fallback"
+
+        if enable_vectors and HAS_VECTOR_RAG:
+            try:
+                self._embedder = TextEmbedding(model_name=self.embedding_model_name)
+                embeddings = list(self._embedder.embed(self._documents))
+                matrix = np.asarray(embeddings, dtype=np.float32)
+                faiss.normalize_L2(matrix)
+                self._vector_dim = int(matrix.shape[1])
+                self._faiss_index = faiss.IndexFlatIP(self._vector_dim)
+                self._faiss_index.add(matrix)
+                self.backend = "hybrid_bm25_faiss_rrf" if self._bm25 is not None else "faiss_only"
+            except Exception as exc:
+                print(f"[RAGEngine] Vector index unavailable, falling back to lexical search: {exc}")
+                self._embedder = None
+                self._faiss_index = None
+
     def _load_knowledge_base(self) -> List[Dict[str, Any]]:
-        """Load NHS clinic knowledge base chunks"""
+        """Load structure-aware NHS clinic policy chunks."""
         return [
             {
                 "kb_id": "KB_HOURS_01",
-                "content": "Oakwood NHS GP Surgery opening hours: Monday to Friday 8:00 AM to 6:30 PM. Tuesday extended nurse clinic until 8:00 PM. Closed weekends and bank holidays. For out-of-hours medical advice, call NHS 111 or visit 111.nhs.uk. Emergency services: call 999 for life-threatening emergencies.",
+                "title": "Clinic Opening Hours and Out-of-Hours Care",
+                "content": (
+                    "Oakwood NHS GP Surgery opening hours: Monday to Friday 8:00 AM to 6:30 PM. "
+                    "Tuesday extended nurse clinic until 8:00 PM. Closed weekends and bank holidays. "
+                    "For out-of-hours medical advice when the surgery is closed or after hours, call NHS 111 "
+                    "or visit 111.nhs.uk. Emergency services: call 999 for life-threatening emergencies."
+                ),
                 "category": "hours",
-                "keywords": ["hours", "opening", "close", "time", "when", "open", "surgery", "clinic", "111", "emergency", "weekend", "holiday"]
+                "keywords": [
+                    "hours", "opening", "close", "closed", "time", "when", "open", "surgery",
+                    "clinic", "tuesday", "extended", "after hours", "out of hours", "111",
+                    "emergency", "weekend", "bank holiday",
+                ],
             },
             {
                 "kb_id": "KB_APPT_02",
-                "content": "Appointment booking: Routine GP appointments are 10 minutes and can be booked up to 2 weeks in advance. Same-day urgent appointments are available from 8:00 AM for triage. Nurse appointments available for minor illnesses, vaccinations, and health checks. All appointments require patient name and date of birth verification. Book online via patient portal or call reception.",
+                "title": "Appointment Booking Policy",
+                "content": (
+                    "Appointment booking: Routine GP appointments are 10 minutes and can be booked up to 2 weeks "
+                    "in advance. Same-day urgent appointments are available from 8:00 AM for triage. "
+                    "Nurse appointments are available for minor illnesses, vaccinations, and health checks. "
+                    "All appointments require patient name and date of birth verification. "
+                    "Book online via the patient portal or call reception."
+                ),
                 "category": "appointments",
-                "keywords": ["appointment", "book", "booking", "slot", "see doctor", "gp", "nurse", "urgent", "same day", "routine", "verify", "name", "dob", "date of birth"]
+                "keywords": [
+                    "appointment", "book", "booking", "online", "call", "slot", "see doctor",
+                    "gp", "nurse", "vaccination", "urgent", "same day", "routine", "verify",
+                    "name", "dob", "date of birth", "medication review",
+                ],
             },
             {
                 "kb_id": "KB_RX_03",
-                "content": "Repeat prescriptions: Submit requests online via patient portal or call reception. Processing time is 48 working hours. Prescriptions are sent electronically to your nominated pharmacy via the Electronic Prescription Service (EPS). Controlled drugs and medications requiring GP review need additional approval. Ensure your medication review is up to date.",
+                "title": "Repeat Prescriptions and EPS Pharmacy Service",
+                "content": (
+                    "Repeat prescriptions: Submit requests online via the patient portal or call reception. "
+                    "Processing time is 48 working hours. Prescriptions are sent electronically to your "
+                    "nominated pharmacy via the Electronic Prescription Service (EPS). Controlled drugs and "
+                    "medications requiring GP review need additional approval. Ensure your medication review is up to date."
+                ),
                 "category": "prescriptions",
-                "keywords": ["prescription", "repeat", "medication", "medicine", "pharmacy", "chemist", "eps", "electronic", "nominated", "controlled", "review", "48 hours", "working days"]
+                "keywords": [
+                    "prescription", "repeat", "repeat prescription", "medication", "medicine",
+                    "pharmacy", "chemist", "eps", "electronic", "nominated", "controlled",
+                    "review", "48 hours", "48 working hours", "ready", "ibuprofen", "metformin",
+                ],
             },
             {
                 "kb_id": "KB_TEST_04",
-                "content": "Test results: Blood test results are typically available within 3-5 working days. Reception can share normal results or book a GP follow-up appointment for abnormal results. X-ray and scan results require a GP consultation to discuss findings. Patients will be contacted by phone or letter when results are ready.",
+                "title": "Test Results and Follow-Up Timelines",
+                "content": (
+                    "Test results: Blood test results are typically available within 3-5 working days. "
+                    "Reception can share normal results or book a GP follow-up appointment for abnormal results. "
+                    "X-ray and scan results require a GP consultation to discuss findings. Patients will be "
+                    "contacted by phone or letter when results are ready."
+                ),
                 "category": "tests",
-                "keywords": ["test", "results", "blood", "x-ray", "scan", "mri", "ct", "ultrasound", "working days", "follow up", "abnormal", "normal", "phone", "letter"]
+                "keywords": [
+                    "test", "results", "blood", "blood test", "x-ray", "scan", "mri", "ct",
+                    "ultrasound", "working days", "follow up", "abnormal", "normal", "phone", "letter",
+                ],
             },
             {
                 "kb_id": "KB_REG_05",
-                "content": "New patient registration: We accept new patients within our catchment area. Bring proof of address, photo ID, and NHS number if available. Registration takes up to 5 working days. Fit Notes (sick notes) for periods over 7 days require GP assessment and take 3 working days to process. Self-certification available for first 7 days.",
+                "title": "New Patient Registration and Fit Notes",
+                "content": (
+                    "New patient registration: We accept new patients within our catchment area. "
+                    "Bring proof of address, photo ID, and NHS number if available. Registration takes up to "
+                    "5 working days. Fit Notes (sick notes) for periods over 7 days require GP assessment and "
+                    "take 3 working days to process. Self-certification is available for the first 7 days."
+                ),
                 "category": "registration",
-                "keywords": ["register", "new patient", "catchment", "address", "id", "nhs number", "fit note", "sick note", "doctor's note", "7 days", "3 working days", "self certification"]
+                "keywords": [
+                    "register", "registration", "new patient", "join", "catchment", "proof of address",
+                    "photo id", "nhs number", "fit note", "sick note", "doctor's note",
+                    "medical certificate", "7 days", "3 working days", "self certification",
+                ],
             },
             {
                 "kb_id": "KB_LANG_06",
-                "content": "Language support: We support 19 patient languages including English, Hindi, Gujarati, Polish, Urdu, Punjabi, Arabic, Bengali, Tamil, and others. Interpreter services are available for appointments at no cost. Please inform reception of your language needs when booking. British Sign Language (BSL) interpreters can be arranged with 48 hours notice.",
+                "title": "Language Support and Interpreters",
+                "content": (
+                    "Language support: We support 19 patient languages including English, Hindi, Gujarati, "
+                    "Polish, Urdu, Punjabi, Arabic, Bengali, Tamil, and others. Interpreter services are "
+                    "available for appointments at no cost. Please inform reception of your language needs "
+                    "when booking. British Sign Language (BSL) interpreters can be arranged with 48 hours notice."
+                ),
                 "category": "language",
-                "keywords": ["language", "interpreter", "translate", "bsl", "sign language", "hindi", "gujarati", "polish", "urdu", "punjabi", "arabic", "bengali", "tamil"]
+                "keywords": [
+                    "language", "interpreter", "interpreters", "translate", "translation",
+                    "bsl", "sign language", "hindi", "gujarati", "polish", "urdu",
+                    "punjabi", "arabic", "bengali", "tamil",
+                ],
             },
             {
                 "kb_id": "KB_SAFETY_07",
-                "content": "Safety and scope: This service provides administrative support only. We cannot provide medical advice, diagnoses, or medication instructions. For medical emergencies, call 999. For urgent medical advice when surgery is closed, call NHS 111. We can help with appointments, prescriptions, test results, and administrative queries. All clinical decisions are made by qualified healthcare professionals.",
+                "title": "Safety Boundaries, Emergencies, and Out-of-Hours Guidance",
+                "content": (
+                    "Safety and scope: This service provides administrative support only. We cannot provide "
+                    "medical advice, diagnoses, or medication instructions. If you are not feeling well after "
+                    "hours or need urgent medical advice when the surgery is closed, call NHS 111. For medical "
+                    "emergencies, call 999 immediately. We can help with appointments, prescriptions, test "
+                    "results, and administrative queries. All clinical decisions are made by qualified healthcare professionals."
+                ),
                 "category": "safety",
-                "keywords": ["safety", "scope", "medical advice", "diagnosis", "emergency", "999", "111", "administrative", "clinical", "professional", "boundary"]
-            }
+                "keywords": [
+                    "safety", "scope", "medical advice", "diagnosis", "emergency", "999", "111",
+                    "after hours", "out of hours", "not feeling well", "unwell", "surgery is closed",
+                    "administrative", "clinical", "professional", "boundary", "urgent",
+                ],
+            },
         ]
-    
-    def _extract_keywords(self) -> Dict[str, List[str]]:
-        """Extract keywords from all chunks for faster search"""
-        keywords = {}
-        for chunk in self.chunks:
-            keywords[chunk["kb_id"]] = chunk.get("keywords", [])
-        return keywords
-    
-    def search(self, query: str, top_k: int = 3) -> List[Tuple[Dict[str, Any], float]]:
+
+    def _bm25_scores(self, query: str) -> List[float]:
+        """Compute BM25 lexical scores across all chunks."""
+        n = len(self.chunks)
+        if self._bm25 is not None:
+            query_tokens = tokenize(query)
+            if not query_tokens:
+                return [0.0] * n
+            scores = self._bm25.get_scores(query_tokens)
+            return [float(s) for s in scores]
+
+        # Minimal fallback if rank_bm25 is missing
+        query_words = set(tokenize(query))
+        out = []
+        for doc in self._documents:
+            doc_words = set(tokenize(doc))
+            out.append(len(query_words & doc_words) / max(len(query_words), 1))
+        return out
+
+    def _vector_scores(self, query: str) -> Optional[List[float]]:
+        """Compute cosine similarity scores via local FAISS IndexFlatIP."""
+        if self._embedder is None or self._faiss_index is None:
+            return None
+        q_emb = list(self._embedder.embed([query]))
+        q_vec = np.asarray(q_emb, dtype=np.float32)
+        faiss.normalize_L2(q_vec)
+        sims, idxs = self._faiss_index.search(q_vec, len(self.chunks))
+        scores = [0.0] * len(self.chunks)
+        for rank_pos, chunk_idx in enumerate(idxs[0]):
+            if chunk_idx >= 0:
+                scores[int(chunk_idx)] = float(sims[0][rank_pos])
+        return scores
+
+    def search(self, query: str, top_k: int = 3) -> Tuple[List[Tuple[Dict[str, Any], float]], float]:
         """
-        Hybrid keyword + semantic search.
-        Returns top_k chunks with relevance scores.
+        Hybrid BM25 + FAISS semantic vector search fused with Reciprocal Rank Fusion (RRF).
+        Returns ([(chunk_dict, relevance_score), ...], retrieval_time_ms).
         """
         start_time = time.time()
-        
-        query_lower = query.lower()
-        query_words = set(re.findall(r'\b\w+\b', query_lower))
-        
-        scores = []
-        
-        for chunk in self.chunks:
-            kb_id = chunk["kb_id"]
-            content_lower = chunk["content"].lower()
-            chunk_keywords = self.chunk_keywords.get(kb_id, [])
-            
-            # Keyword matching score
-            keyword_score = 0.0
-            for keyword in chunk_keywords:
-                if keyword in query_lower:
-                    keyword_score += 1.0
-                elif any(word in keyword or keyword in word for word in query_words):
-                    keyword_score += 0.5
-            
-            # Content word overlap score
-            content_words = set(re.findall(r'\b\w+\b', content_lower))
-            overlap = len(query_words & content_words)
-            content_score = overlap / max(len(query_words), 1)
-            
-            # Category boost for specific intents
-            category_boost = 0.0
-            if "appointment" in query_lower or "book" in query_lower or "see doctor" in query_lower:
-                if chunk["category"] == "appointments":
-                    category_boost = 0.3
-            elif "prescription" in query_lower or "medicine" in query_lower or "medication" in query_lower or "pharmacy" in query_lower or "chemist" in query_lower:
-                if chunk["category"] == "prescriptions":
-                    category_boost = 0.3
-            elif "hours" in query_lower or "open" in query_lower or "close" in query_lower or "when" in query_lower:
-                if chunk["category"] == "hours":
-                    category_boost = 0.3
-            elif "test" in query_lower or "result" in query_lower or "blood" in query_lower or "x-ray" in query_lower or "scan" in query_lower:
-                if chunk["category"] == "tests":
-                    category_boost = 0.3
-            elif "register" in query_lower or "new patient" in query_lower or "registration" in query_lower or "join" in query_lower:
-                if chunk["category"] == "registration":
-                    category_boost = 0.5
-            elif "language" in query_lower or "interpreter" in query_lower or "translate" in query_lower:
-                if chunk["category"] == "language":
-                    category_boost = 0.3
-            elif "fit note" in query_lower or "sick note" in query_lower or "doctor's note" in query_lower or "medical certificate" in query_lower:
-                if chunk["category"] == "registration":
-                    category_boost = 0.5
-            elif "emergency" in query_lower or "999" in query_lower or "urgent" in query_lower:
-                if chunk["category"] == "safety":
-                    category_boost = 0.3
-                if chunk["category"] == "hours":
-                    category_boost = 0.2
-            
-            # Combined score
-            total_score = (keyword_score * 0.4) + (content_score * 0.4) + category_boost
-            
-            if total_score > 0:
-                scores.append((chunk, min(total_score, 1.0)))
-        
-        # Sort by score and return top_k
-        scores.sort(key=lambda x: x[1], reverse=True)
-        retrieval_time = (time.time() - start_time) * 1000
-        
-        return scores[:top_k], retrieval_time
+        n = len(self.chunks)
+
+        bm25_scores = self._bm25_scores(query)
+        vec_scores = self._vector_scores(query)
+
+        # Rank indices by BM25 (descending)
+        bm25_order = sorted(range(n), key=lambda i: bm25_scores[i], reverse=True)
+        bm25_ranks = {idx: rank + 1 for rank, idx in enumerate(bm25_order)}
+
+        if vec_scores is not None:
+            vec_order = sorted(range(n), key=lambda i: vec_scores[i], reverse=True)
+            vec_ranks = {idx: rank + 1 for rank, idx in enumerate(vec_order)}
+        else:
+            vec_ranks = None
+
+        # Combine with Reciprocal Rank Fusion (RRF)
+        fused: List[Tuple[Dict[str, Any], float]] = []
+        max_rrf = (1.0 / (RRF_K + 1)) * (2.0 if vec_ranks is not None else 1.0)
+
+        for i, chunk in enumerate(self.chunks):
+            rrf_score = 0.0
+            if bm25_scores[i] > 0:
+                rrf_score += 1.0 / (RRF_K + bm25_ranks[i])
+            if vec_ranks is not None and vec_scores[i] > 0:
+                rrf_score += 1.0 / (RRF_K + vec_ranks[i])
+
+            # Normalize RRF into [0.0, 1.0] for clean citation scores
+            norm_score = round(min(rrf_score / max_rrf, 1.0), 4) if max_rrf > 0 else 0.0
+            if norm_score > 0:
+                fused.append((chunk, norm_score))
+
+        fused.sort(key=lambda x: x[1], reverse=True)
+        retrieval_time_ms = (time.time() - start_time) * 1000
+        return fused[:top_k], retrieval_time_ms
+
+    def get_backend_info(self) -> Dict[str, Any]:
+        """Return metadata about the active retrieval backend."""
+        return {
+            "backend": self.backend,
+            "bm25_enabled": self._bm25 is not None,
+            "vector_search_enabled": self._faiss_index is not None,
+            "vector_db": "FAISS IndexFlatIP" if self._faiss_index is not None else None,
+            "embedding_model": self.embedding_model_name if self._embedder is not None else None,
+            "embedding_dim": self._vector_dim if self._vector_dim else None,
+            "fusion": "Reciprocal Rank Fusion (RRF)" if (self._bm25 is not None and self._faiss_index is not None) else "single_stage",
+            "chunk_count": len(self.chunks),
+        }
 
 
 class RAGEngine:
-    """RAG engine for knowledge retrieval"""
-    
-    def __init__(self):
-        self.kb = KnowledgeBase()
-    
+    """Hybrid RAG engine for NHS clinic knowledge retrieval."""
+
+    def __init__(self, embedding_model: str = DEFAULT_EMBEDDING_MODEL, enable_vectors: bool = True):
+        self.kb = KnowledgeBase(embedding_model=embedding_model, enable_vectors=enable_vectors)
+
     def retrieve(self, query: str, top_k: int = 3) -> Tuple[List[Citation], str, float]:
         """
         Retrieve relevant knowledge base chunks.
-        Returns (citations, context_string, retrieval_time_ms)
+        Returns (citations, context_string, retrieval_time_ms).
         """
-        results, retrieval_time = self.kb.search(query, top_k)
-        
-        citations = []
-        context_parts = []
-        
+        results, retrieval_time = self.kb.search(query, top_k=top_k)
+
+        citations: List[Citation] = []
+        context_parts: List[str] = []
+
         for chunk, score in results:
-            citations.append(Citation(
-                kb_id=chunk["kb_id"],
-                relevance_score=score
-            ))
+            citations.append(Citation(kb_id=chunk["kb_id"], relevance_score=score))
             context_parts.append(f"[{chunk['kb_id']}] {chunk['content']}")
-        
+
         context = "\n\n".join(context_parts)
-        
         return citations, context, retrieval_time

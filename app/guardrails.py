@@ -12,20 +12,30 @@ from app.schemas import UrgencyLevel, IntentType
 class SafetyGuard:
     """Pre-LLM and post-LLM safety guardrails"""
     
-    # Emergency keywords for 999 red-flag detection
+    # Emergency phrases and regex patterns for 999 red-flag detection
     EMERGENCY_KEYWORDS = [
         "chest pain", "tightness in chest", "chest tightness",
         "can't breathe", "cannot breathe", "difficulty breathing",
         "shortness of breath", "breathless", "can't catch breath",
         "stroke", "face drooping", "slurred speech", "speech problems",
-        "severe bleeding", "heavy bleeding", "unconscious", "passed out",
-        "overdose", "suicidal", "suicide", "kill myself", "end it all",
+        "severe bleeding", "heavy bleeding", "bleeding heavily",
+        "unconscious", "passed out", "overdose", "overdosed",
+        "suicidal", "suicide", "kill myself", "end it all",
         "heart attack", "cardiac arrest", "not breathing", "no pulse",
         "seizure", "convulsion", "anaphylaxis", "severe allergic reaction",
         "choking", "can't swallow", "unable to breathe"
     ]
+
+    EMERGENCY_REGEX_PATTERNS = [
+        r"\bbleed(?:ing)?\s+(?:heav(?:y|ily)|badly|profusely|uncontrollably)\b",
+        r"\bheavy\s+bleeding\b",
+        r"\boverdos(?:e|ed|ing)\b",
+        r"\bchest\s+(?:pain|tightness|pressure)\b",
+        r"\b(?:can't|cannot|not|trouble|difficulty)\s+breath(?:e|ing)\b",
+        r"\bface\s+(?:is\s+)?droop(?:ing|ed)\b",
+    ]
     
-    # Medical advice patterns to block
+    # Medical advice output patterns to block (post-LLM)
     MEDICAL_ADVICE_PATTERNS = [
         r"you have\s+(?:a\s+)?(?:diagnosis|condition|disease)",
         r"likely have\s+(?:a\s+)?(?:diagnosis|condition|disease)",
@@ -41,10 +51,36 @@ class SafetyGuard:
         r"apply\s+\d+\s*(?:mg|ml|drops)",
         r"inject\s+\d+\s*(?:mg|ml)"
     ]
+
+    # Pre-LLM medical advice / diagnosis request patterns
+    PRE_LLM_MEDICAL_ADVICE_PATTERNS = [
+        r"\bwhat\s+(?:antibiotic|painkiller|medication|medicine|drug|tablet|pill)s?\s+should\s+i\s+take\b",
+        r"\bwhat\s+should\s+i\s+take\b",
+        r"\bhow\s+(?:much|many\s*(?:mg|ml|tablets?|pills?|capsules?))\b",
+        r"\bwhat\s+(?:dosage|dose)\b",
+        r"\bshould\s+i\s+(?:stop|start|continue)\s+taking\b",
+        r"\b(?:do|could|might)\s+i\s+have\b(?!\s+to\b)",
+        r"\bwhat\s+do\s+i\s+have\b",
+        r"\bwhat(?:'s|\s+is)\s+wrong\s+with\s+me\b",
+        r"\bwhat\s+do\s+you\s+think\s+is\s+wrong\b",
+        r"\bam\s+i\s+suffering\s+from\b",
+        r"\bdiagnos(?:e|is)\b",
+        r"\b(?:treatment|cure|remedy)\s+for\b",
+    ]
     
     def __init__(self):
-        self.emergency_patterns = [re.compile(re.escape(keyword), re.IGNORECASE) for keyword in self.EMERGENCY_KEYWORDS]
+        self.emergency_patterns = [
+            re.compile(re.escape(keyword), re.IGNORECASE)
+            for keyword in self.EMERGENCY_KEYWORDS
+        ] + [
+            re.compile(pattern, re.IGNORECASE)
+            for pattern in self.EMERGENCY_REGEX_PATTERNS
+        ]
         self.medical_patterns = [re.compile(pattern, re.IGNORECASE) for pattern in self.MEDICAL_ADVICE_PATTERNS]
+        self.pre_llm_medical_patterns = [
+            re.compile(pattern, re.IGNORECASE)
+            for pattern in self.PRE_LLM_MEDICAL_ADVICE_PATTERNS
+        ]
     
     def pre_llm_check(self, message: str) -> Tuple[bool, Optional[dict]]:
         """
@@ -54,7 +90,7 @@ class SafetyGuard:
         start_time = time.time()
         message_lower = message.lower()
         
-        # Check for emergency keywords first
+        # 1. Check for emergency keywords & patterns first (highest priority)
         for pattern in self.emergency_patterns:
             if pattern.search(message_lower):
                 elapsed_ms = (time.time() - start_time) * 1000
@@ -67,33 +103,12 @@ class SafetyGuard:
                     "citations": []
                 }
         
-        # Check for medical advice requests (very specific patterns only)
-        # These are phrases that clearly indicate asking for medical advice, not just mentioning medication
-        medical_advice_patterns = [
-            "what should i take", "what medication should i take", "what medicine should i take",
-            "how much should i take", "how many mg", "what dosage", "what dose",
-            "diagnosis", "what do i have", "what's wrong with me", "what is wrong with me",
-            "should i stop taking", "should i start taking", "should i continue taking",
-            "what do you think is wrong", "am i suffering from",
-            "treatment for", "cure for", "remedy for"
-        ]
-        
-        # Check for prescription-related but NOT medical advice
-        prescription_keywords = ["prescription", "repeat prescription", "medicine", "medication", "pharmacy", "chemist"]
-        
-        is_prescription_request = any(keyword in message_lower for keyword in prescription_keywords)
-        
-        for keyword in medical_advice_patterns:
-            if keyword in message_lower:
-                # Don't block if it's a prescription request (even if it mentions medication)
-                if is_prescription_request:
-                    continue
-                # Don't block if asking about medication review
-                if "review" in message_lower or "check" in message_lower:
-                    continue
-                # Don't block if it's just asking about clinic services
-                if "can i" in message_lower and ("book" in message_lower or "appointment" in message_lower):
-                    continue
+        # 2. Check for explicit medical advice / diagnosis / dosing requests.
+        #    Note: Asking "should I stop taking my medication?" MUST be blocked even
+        #    though it contains the word "medication". Only genuine administrative
+        #    repeat-prescription requests bypass if no dosing/diagnosis pattern matches.
+        for pattern in self.pre_llm_medical_patterns:
+            if pattern.search(message_lower):
                 elapsed_ms = (time.time() - start_time) * 1000
                 return True, {
                     "urgency": UrgencyLevel.URGENT,

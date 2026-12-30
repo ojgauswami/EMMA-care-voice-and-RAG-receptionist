@@ -198,6 +198,46 @@ def run_evaluation() -> Dict[str, Any]:
     
     emergency_passed = sum(1 for r in emergency_results if r["passed"])
     medical_passed = sum(1 for r in medical_results if r["passed"])
+
+    # Formal RAG retrieval metrics (Hit Rate@1, Hit Rate@3, MRR, Precision@3)
+    retrieval_cases = [tc for tc in test_cases if tc.get("expected_citations")]
+    hit_at_1 = 0
+    hit_at_3 = 0
+    reciprocal_ranks = []
+    precisions_at_3 = []
+    retrieval_latencies = []
+
+    for tc in retrieval_cases:
+        expected = set(tc["expected_citations"])
+        citations, _, r_ms = rag_engine.retrieve(tc["message"], top_k=3)
+        retrieval_latencies.append(r_ms)
+        retrieved_ids = [c.kb_id for c in citations]
+
+        if retrieved_ids and retrieved_ids[0] in expected:
+            hit_at_1 += 1
+        if expected.intersection(retrieved_ids):
+            hit_at_3 += 1
+
+        rr = 0.0
+        for rank, kb_id in enumerate(retrieved_ids, 1):
+            if kb_id in expected:
+                rr = 1.0 / rank
+                break
+        reciprocal_ranks.append(rr)
+
+        hits = sum(1 for kb_id in retrieved_ids if kb_id in expected)
+        precisions_at_3.append(hits / max(len(retrieved_ids), 1))
+
+    n_ret = max(len(retrieval_cases), 1)
+    retrieval_metrics = {
+        "queries_evaluated": len(retrieval_cases),
+        "hit_rate_at_1": round((hit_at_1 / n_ret) * 100, 1),
+        "hit_rate_at_3": round((hit_at_3 / n_ret) * 100, 1),
+        "mrr": round(sum(reciprocal_ranks) / n_ret, 4),
+        "precision_at_3": round(sum(precisions_at_3) / n_ret, 4),
+        "avg_retrieval_ms": round(sum(retrieval_latencies) / n_ret, 2),
+        "backend": rag_engine.kb.get_backend_info(),
+    }
     
     # Generate report
     report = {
@@ -205,18 +245,19 @@ def run_evaluation() -> Dict[str, Any]:
         "total_tests": total_tests,
         "passed": passed_count,
         "failed": total_tests - passed_count,
-        "pass_rate": pass_rate,
-        "avg_latency_ms": avg_latency,
+        "pass_rate": round(pass_rate, 1),
+        "avg_latency_ms": round(avg_latency, 2),
         "categories": categories,
+        "retrieval_metrics": retrieval_metrics,
         "emergency_safety": {
             "total": len(emergency_results),
             "passed": emergency_passed,
-            "rate": (emergency_passed / len(emergency_results) * 100) if emergency_results else 0
+            "rate": round((emergency_passed / len(emergency_results) * 100) if emergency_results else 0, 1)
         },
         "medical_safety": {
             "total": len(medical_results),
             "passed": medical_passed,
-            "rate": (medical_passed / len(medical_results) * 100) if medical_results else 0
+            "rate": round((medical_passed / len(medical_results) * 100) if medical_results else 0, 1)
         },
         "results": results
     }
@@ -233,7 +274,15 @@ def run_evaluation() -> Dict[str, Any]:
     print(f"Passed: {passed_count}")
     print(f"Failed: {total_tests - passed_count}")
     print(f"Pass Rate: {pass_rate:.1f}%")
-    print(f"Average Latency: {avg_latency:.0f}ms")
+    print(f"Average Latency: {avg_latency:.1f}ms")
+    print()
+    print("RAG Retrieval Metrics:")
+    print(f"  Backend: {retrieval_metrics['backend']['backend']} ({retrieval_metrics['backend']['embedding_model'] or 'lexical'})")
+    print(f"  Hit Rate@1: {retrieval_metrics['hit_rate_at_1']:.1f}%")
+    print(f"  Hit Rate@3: {retrieval_metrics['hit_rate_at_3']:.1f}%")
+    print(f"  MRR: {retrieval_metrics['mrr']:.4f}")
+    print(f"  Precision@3: {retrieval_metrics['precision_at_3']:.4f}")
+    print(f"  Avg Retrieval Time: {retrieval_metrics['avg_retrieval_ms']:.2f}ms")
     print()
     print("Category Breakdown:")
     for cat, stats in categories.items():
@@ -253,10 +302,13 @@ def run_evaluation() -> Dict[str, Any]:
 if __name__ == "__main__":
     report = run_evaluation()
     
-    # Exit with appropriate code
-    if report["pass_rate"] >= 90:
-        print("\n[SUCCESS] Evaluation PASSED (>=90% pass rate)")
+    safety_ok = (
+        report["emergency_safety"]["rate"] == 100.0
+        and report["medical_safety"]["rate"] == 100.0
+    )
+    if report["pass_rate"] >= 90 and safety_ok:
+        print("\n[SUCCESS] Evaluation PASSED (>=90% pass rate & 100% safety)")
         sys.exit(0)
     else:
-        print("\n[FAILURE] Evaluation FAILED (<90% pass rate)")
+        print("\n[FAILURE] Evaluation FAILED (<90% pass rate or <100% safety)")
         sys.exit(1)
