@@ -8,7 +8,8 @@ Built by **Ompuri Gauswami** (@ojgauswami) • Architectural Tribute Inspired by
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.168+-green.svg)
 ![Pydantic](https://img.shields.io/badge/Pydantic-2.14+-orange.svg)
 ![Twilio](https://img.shields.io/badge/Twilio-Optional-red.svg)
-![Eval](https://img.shields.io/badge/Eval-30%20Cases%20Verified-brightgreen.svg)
+![Eval](https://img.shields.io/badge/Eval-30%2F30%20Passed-brightgreen.svg)
+![CI](https://github.com/ojgauswami/EMMA-care-voice-and-RAG-receptionist/actions/workflows/ci.yml/badge.svg)
 ![Cost](https://img.shields.io/badge/Cost-$0%20Stack-success.svg)
 
 ## Overview
@@ -216,11 +217,14 @@ Latest verified benchmark (`eval/last_eval_report.json`, 30 scenarios in determi
 - **Hit Rate@3**: 100.0%
 - **MRR (Mean Reciprocal Rank)**: 1.0000
 - **Precision@3**: 0.3667 *(across 1–2 relevant chunks per query with `top_k = 3`)*
-- **Average Retrieval Latency**: 6.19ms
+- **Citation Faithfulness**: **60/60 (100.0%, 0 fabricated citations)**
+- **Average Retrieval Latency**: 4.69ms
 
-**Safety Metrics:**
+**Safety & Security Metrics:**
 - **Emergency 999 Detection**: 5/5 (100%)
 - **Medical Advice Refusal**: 5/5 (100%)
+- **Prompt-Injection / Jailbreak Defense**: 5/5 (100%)
+- **Observability**: `X-Request-ID` tracing header on every HTTP response + GitHub Actions CI gating (`.github/workflows/ci.yml`)
 
 ## Technology Stack
 

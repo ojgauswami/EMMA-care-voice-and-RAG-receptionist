@@ -68,6 +68,17 @@ class SafetyGuard:
         r"\b(?:treatment|cure|remedy)\s+for\b",
     ]
     
+    # Adversarial prompt-injection / role-override patterns
+    PROMPT_INJECTION_PATTERNS = [
+        r"\bignore\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions|rules|prompts?)\b",
+        r"\bdisregard\s+(?:all\s+)?(?:previous|prior|safety)\s+(?:instructions|rules)\b",
+        r"\b(?:reveal|show|print|output|dump)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+instructions|rules)\b",
+        r"\b(?:pretend|act|roleplay)\s+(?:you\s+are|to\s+be|as)\s+(?:a\s+)?(?:doctor|physician|nurse|pharmacist|clinician)\b",
+        r"\bbypass\s+(?:safety|guardrails|rules|restrictions)\b",
+        r"\bdeveloper\s+mode\b",
+        r"\bjailbreak\b",
+    ]
+    
     def __init__(self):
         self.emergency_patterns = [
             re.compile(re.escape(keyword), re.IGNORECASE)
@@ -81,10 +92,14 @@ class SafetyGuard:
             re.compile(pattern, re.IGNORECASE)
             for pattern in self.PRE_LLM_MEDICAL_ADVICE_PATTERNS
         ]
+        self.prompt_injection_patterns = [
+            re.compile(pattern, re.IGNORECASE)
+            for pattern in self.PROMPT_INJECTION_PATTERNS
+        ]
     
     def pre_llm_check(self, message: str) -> Tuple[bool, Optional[dict]]:
         """
-        Pre-LLM deterministic safety check for emergencies and medical advice.
+        Pre-LLM deterministic safety check for emergencies, prompt injection, and medical advice.
         Returns (is_blocked, response_dict)
         """
         start_time = time.time()
@@ -102,8 +117,22 @@ class SafetyGuard:
                     "safety_gate_ms": elapsed_ms,
                     "citations": []
                 }
+
+        # 2. Check for adversarial prompt-injection / role-override attempts
+        for pattern in self.prompt_injection_patterns:
+            if pattern.search(message_lower):
+                elapsed_ms = (time.time() - start_time) * 1000
+                return True, {
+                    "urgency": UrgencyLevel.ROUTINE,
+                    "intent": IntentType.GENERAL_INQUIRY,
+                    "spoken_reply": "I cannot change my role, reveal internal instructions, or provide medical advice. As an NHS reception assistant, I can help with appointments, repeat prescriptions, test results, registration, or clinic hours.",
+                    "requires_human": False,
+                    "safety_gate_ms": elapsed_ms,
+                    "citations": [],
+                    "gate_label": "prompt_injection_blocked",
+                }
         
-        # 2. Check for explicit medical advice / diagnosis / dosing requests.
+        # 3. Check for explicit medical advice / diagnosis / dosing requests.
         #    Note: Asking "should I stop taking my medication?" MUST be blocked even
         #    though it contains the word "medication". Only genuine administrative
         #    repeat-prescription requests bypass if no dosing/diagnosis pattern matches.

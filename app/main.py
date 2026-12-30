@@ -33,9 +33,19 @@ load_dotenv()
 # Initialize FastAPI app
 app = FastAPI(
     title="EMMA-Care Voice & RAG Receptionist",
-    description="NHS GP Surgery AI Receptionist with Voice, RAG, and Clinical Safety",
-    version="1.0.0"
+    description="NHS GP Surgery AI Receptionist with Hybrid RAG, Guardrails, and Observability",
+    version="1.1.0"
 )
+
+
+@app.middleware("http")
+async def add_request_id_header(request, call_next):
+    """Attach a unique trace ID to every request/response for observability."""
+    request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    return response
+
 
 # Initialize components
 safety_guard = SafetyGuard()
@@ -577,7 +587,10 @@ async def process_turn(request: TurnRequest):
                 output_tokens=0,
                 estimated_cost_usd=0.0
             ).model_dump(),
-            safety_gate="emergency_999" if blocked_response["urgency"] == UrgencyLevel.EMERGENCY_999 else "medical_advice_blocked"
+            safety_gate=(
+                blocked_response.get("gate_label")
+                or ("emergency_999" if blocked_response["urgency"] == UrgencyLevel.EMERGENCY_999 else "medical_advice_blocked")
+            )
         )
         
         # Save to memory
