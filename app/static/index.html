@@ -2,951 +2,770 @@
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EMMA - Oakwood NHS GP Surgery AI Receptionist</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>EMMA — NHS Reception</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        * {
+        :root {
+            --bg: #F5F5F7;
+            --surface: #FFFFFF;
+            --surface-subtle: #F2F2F7;
+            --header-bg: rgba(245, 245, 247, 0.80);
+            --ink: #1D1D1F;
+            --ink-secondary: #6E6E73;
+            --ink-tertiary: #8E8E93;
+            --hairline: rgba(0, 0, 0, 0.08);
+            --hairline-strong: rgba(0, 0, 0, 0.14);
+            --accent: #0066CC;
+            --accent-hover: #0055B3;
+            --accent-soft: rgba(0, 102, 204, 0.09);
+            --green: #34C759;
+            --green-soft: rgba(52, 199, 89, 0.12);
+            --red: #FF3B30;
+            --red-soft: rgba(255, 59, 48, 0.12);
+            --amber: #FF9500;
+            --amber-soft: rgba(255, 149, 0, 0.14);
+            --nhs-blue: #0066CC;
+            --nhs-green: #248A3D;
+            --nhs-red: #D70015;
+            --nhs-amber: #C93400;
+            --gray-400: #8E8E93;
+            --gray-500: #6E6E73;
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+            --radius-lg: 22px;
+            --radius-md: 14px;
+            --radius-pill: 999px;
+        }
+
+        [data-theme="dark"] {
+            --bg: #000000;
+            --surface: #1C1C1E;
+            --surface-subtle: #2C2C2E;
+            --header-bg: rgba(0, 0, 0, 0.80);
+            --ink: #F5F5F7;
+            --ink-secondary: #A1A1A6;
+            --ink-tertiary: #6E6E73;
+            --hairline: rgba(255, 255, 255, 0.10);
+            --hairline-strong: rgba(255, 255, 255, 0.18);
+            --accent: #0A84FF;
+            --accent-hover: #409CFF;
+            --accent-soft: rgba(10, 132, 255, 0.16);
+            --green-soft: rgba(48, 209, 88, 0.18);
+            --red-soft: rgba(255, 69, 58, 0.18);
+            --amber-soft: rgba(255, 159, 10, 0.20);
+            --nhs-green: #30D158;
+            --nhs-red: #FF453A;
+            --nhs-amber: #FF9F0A;
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        *, *::before, *::after {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
-        :root {
-            /* NHS-inspired color palette */
-            --nhs-blue: #005EB8;
-            --nhs-blue-light: #0072CE;
-            --nhs-blue-dark: #003D7A;
-            --nhs-teal: #00A9CE;
-            --nhs-green: #007F3B;
-            --nhs-green-light: #00A94F;
-            --nhs-red: #DA291C;
-            --nhs-amber: #FFB81C;
-            
-            /* Neutral colors */
-            --white: #FFFFFF;
-            --gray-50: #F8FAFC;
-            --gray-100: #F1F5F9;
-            --gray-200: #E2E8F0;
-            --gray-300: #CBD5E1;
-            --gray-400: #94A3B8;
-            --gray-500: #64748B;
-            --gray-600: #475569;
-            --gray-700: #334155;
-            --gray-800: #1E293B;
-            --gray-900: #0F172A;
-            
-            /* Shadows */
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            
-            /* Transitions */
-            --transition-fast: 150ms ease-in-out;
-            --transition-normal: 300ms ease-in-out;
-            --transition-slow: 500ms ease-in-out;
-        }
-
         html, body {
             max-width: 100%;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-            color: var(--gray-900);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
             min-height: 100vh;
-            line-height: 1.6;
+            line-height: 1.5;
+            transition: background 220ms ease, color 220ms ease;
         }
 
-        /* Header */
+        /* Frosted Navigation Bar */
         .header {
-            width: 100%;
-            background: linear-gradient(135deg, var(--nhs-blue) 0%, var(--nhs-blue-light) 100%);
-            color: white;
-            padding: 0;
-            box-shadow: var(--shadow-lg);
             position: sticky;
             top: 0;
             z-index: 100;
+            width: 100%;
+            background: var(--header-bg);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-bottom: 0.5px solid var(--hairline);
         }
 
         .header-container {
-            max-width: 1400px;
+            max-width: 1120px;
             margin: 0 auto;
-            padding: 0 24px;
+            padding: 0 20px;
         }
 
         .header-content {
+            height: 54px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 80px;
+            gap: 12px;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 10px;
+            min-width: 0;
         }
 
         .brand-logo {
-            width: 48px;
-            height: 48px;
-            background: white;
-            border-radius: 12px;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--accent);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: var(--shadow-md);
+            flex-shrink: 0;
         }
 
         .brand-logo svg {
-            width: 32px;
-            height: 32px;
+            width: 15px;
+            height: 15px;
+        }
+
+        .brand-text {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            min-width: 0;
         }
 
         .brand-text h1 {
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 2px;
-            letter-spacing: -0.5px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--ink);
         }
 
         .brand-text p {
-            font-size: 14px;
-            opacity: 0.9;
-            font-weight: 500;
+            font-size: 13px;
+            color: var(--ink-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         .status-badge {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 8px;
-            background: rgba(255, 255, 255, 0.15);
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--surface);
+            border: 0.5px solid var(--hairline);
+            font-size: 12px;
             font-weight: 500;
-            backdrop-filter: blur(10px);
+            color: var(--ink-secondary);
+            white-space: nowrap;
         }
 
         .status-dot {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
-            background: var(--nhs-green-light);
-            animation: pulse 2s infinite;
+            background: var(--green);
         }
 
         .status-dot.offline {
-            background: var(--nhs-red);
-            animation: none;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+            background: var(--red);
         }
 
         .language-select {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-size: 14px;
+            appearance: none;
+            -webkit-appearance: none;
+            background: var(--surface);
+            border: 0.5px solid var(--hairline);
+            color: var(--ink);
+            padding: 5px 11px;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-size: 12px;
             font-weight: 500;
             cursor: pointer;
-            backdrop-filter: blur(10px);
-            transition: all var(--transition-fast);
+            transition: border-color 150ms ease;
         }
 
         .language-select:hover {
-            background: rgba(255, 255, 255, 0.25);
-        }
-
-        .language-select option {
-            color: var(--gray-900);
+            border-color: var(--hairline-strong);
         }
 
         .theme-toggle {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            color: white;
-            width: 40px;
-            height: 40px;
-            border-radius: 8px;
-            cursor: pointer;
-            display: flex;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--surface);
+            border: 0.5px solid var(--hairline);
+            color: var(--ink);
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
-            transition: all var(--transition-fast);
-            backdrop-filter: blur(10px);
+            cursor: pointer;
+            transition: transform 150ms ease, border-color 150ms ease;
+            flex-shrink: 0;
         }
 
         .theme-toggle:hover {
-            background: rgba(255, 255, 255, 0.25);
-            transform: scale(1.05);
+            border-color: var(--hairline-strong);
+            transform: scale(1.04);
         }
 
-        /* Main Layout */
+        .theme-toggle svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Main Workspace */
         .main-container {
-            max-width: 1400px;
+            max-width: 1120px;
             margin: 0 auto;
-            padding: 32px 24px;
+            padding: 28px 20px 48px;
             display: grid;
-            grid-template-columns: 1fr 380px;
-            gap: 32px;
-            min-height: calc(100vh - 80px);
+            grid-template-columns: minmax(0, 1fr) 308px;
+            gap: 24px;
+            align-items: start;
         }
 
-        @media (max-width: 1200px) {
-            .main-container {
-                grid-template-columns: 1fr;
-                gap: 24px;
-            }
-        }
-
-        /* Chat Section */
+        /* Chat Card */
         .chat-section {
-            background: var(--white);
-            border-radius: 20px;
-            box-shadow: var(--shadow-xl);
+            background: var(--surface);
+            border: 0.5px solid var(--hairline);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            border: 1px solid var(--gray-200);
+            min-height: 620px;
         }
 
         .chat-header {
-            padding: 24px;
-            border-bottom: 1px solid var(--gray-200);
-            background: var(--gray-50);
+            padding: 22px 24px 14px;
         }
 
         .chat-header-top {
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 20px;
+            width: 100%;
+            gap: 12px;
         }
 
         .chat-title {
             font-size: 20px;
-            font-weight: 700;
-            color: var(--gray-900);
-            margin-bottom: 4px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            color: var(--ink);
         }
 
         .chat-subtitle {
-            font-size: 14px;
-            color: var(--gray-500);
+            font-size: 13px;
+            color: var(--ink-secondary);
+            margin-top: 2px;
         }
 
         .clear-btn {
-            background: var(--gray-200);
-            color: var(--gray-700);
-            border: none;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-size: 14px;
+            background: transparent;
+            color: var(--ink-secondary);
+            border: 0.5px solid var(--hairline-strong);
+            padding: 6px 13px;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-size: 12px;
             font-weight: 500;
             cursor: pointer;
-            transition: all var(--transition-fast);
+            white-space: nowrap;
+            transition: background 150ms ease, color 150ms ease;
         }
 
         .clear-btn:hover {
-            background: var(--gray-300);
-            color: var(--gray-900);
+            background: var(--surface-subtle);
+            color: var(--ink);
         }
 
-        /* Demo Scenarios */
+        /* Prompt Pills */
         .demo-section {
-            padding: 20px 24px;
-            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-            border-bottom: 1px solid var(--gray-200);
-        }
-
-        .demo-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--gray-700);
-            margin-bottom: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            padding: 0 24px 16px;
+            border-bottom: 0.5px solid var(--hairline);
         }
 
         .demo-scenarios {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 7px;
         }
 
         .scenario-btn {
-            background: var(--white);
-            color: var(--gray-700);
-            border: 1px solid var(--gray-300);
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 13px;
+            background: var(--surface-subtle);
+            color: var(--ink);
+            border: 0.5px solid transparent;
+            padding: 6px 13px;
+            border-radius: var(--radius-pill);
+            font-family: inherit;
+            font-size: 12.5px;
             font-weight: 500;
             cursor: pointer;
-            transition: all var(--transition-fast);
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            white-space: nowrap;
+            transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
         }
 
         .scenario-btn:hover {
-            background: var(--nhs-blue);
-            color: white;
-            border-color: var(--nhs-blue);
-            transform: translateY(-1px);
-            box-shadow: var(--shadow-md);
+            background: var(--accent-soft);
+            color: var(--accent);
+            border-color: rgba(0, 102, 204, 0.2);
         }
 
-        .scenario-btn:active {
-            transform: translateY(0);
+        .scenario-btn.subtle-accent {
+            background: transparent;
+            border: 0.5px solid var(--hairline-strong);
+            color: var(--ink-secondary);
         }
 
-        .scenario-icon {
-            font-size: 14px;
+        .scenario-btn.subtle-accent:hover {
+            background: var(--surface-subtle);
+            color: var(--ink);
+            border-color: var(--hairline-strong);
         }
 
-        /* Chat Messages */
+        /* Messages */
         .chat-messages {
             flex: 1;
             padding: 24px;
             overflow-y: auto;
-            background: var(--gray-50);
-            min-height: 400px;
-            max-height: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-height: 360px;
+            max-height: 520px;
         }
 
         .message {
-            margin-bottom: 20px;
-            animation: messageSlideIn 0.3s ease-out;
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            animation: fadeUp 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
-        @keyframes messageSlideIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .message.user {
-            display: flex;
             justify-content: flex-end;
         }
 
         .message.assistant {
-            display: flex;
             justify-content: flex-start;
         }
 
         .message-avatar {
-            width: 36px;
-            height: 36px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
-            margin: 0 12px;
+            font-size: 11px;
+            font-weight: 600;
             flex-shrink: 0;
         }
 
-        .message.user .message-avatar {
-            background: var(--nhs-blue);
-            color: white;
-            order: 2;
+        .message.assistant .message-avatar {
+            background: var(--surface-subtle);
+            color: var(--accent);
+            border: 0.5px solid var(--hairline);
         }
 
-        .message.assistant .message-avatar {
-            background: linear-gradient(135deg, var(--nhs-teal), var(--nhs-blue));
-            color: white;
+        .message.user .message-avatar {
+            display: none;
         }
 
         .message-content {
-            max-width: 70%;
+            max-width: 78%;
             display: flex;
             flex-direction: column;
+            gap: 5px;
         }
 
         .message.user .message-content {
             align-items: flex-end;
         }
 
-        .message.assistant .message-content {
-            align-items: flex-start;
-        }
-
         .message-bubble {
-            padding: 14px 18px;
+            padding: 12px 16px;
             border-radius: 18px;
-            font-size: 15px;
+            font-size: 14.5px;
             line-height: 1.5;
+            letter-spacing: -0.01em;
             word-wrap: break-word;
-            box-shadow: var(--shadow-sm);
-        }
-
-        .message.user .message-bubble {
-            background: var(--nhs-blue);
-            color: white;
-            border-bottom-right-radius: 4px;
         }
 
         .message.assistant .message-bubble {
-            background: var(--white);
-            color: var(--gray-900);
-            border: 1px solid var(--gray-200);
-            border-bottom-left-radius: 4px;
+            background: var(--surface-subtle);
+            color: var(--ink);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.user .message-bubble {
+            background: var(--accent);
+            color: #FFFFFF;
+            border-bottom-right-radius: 5px;
         }
 
         .message-meta {
-            font-size: 12px;
-            color: var(--gray-500);
-            margin-top: 6px;
+            font-size: 11px;
+            color: var(--ink-tertiary);
             padding: 0 4px;
         }
 
-        .message-citations {
-            margin-top: 8px;
+        .message-tags {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px;
+            align-items: center;
+            gap: 5px;
+            padding: 0 2px;
         }
 
-        .citation-tag {
-            background: #dbeafe;
-            color: #1e40af;
-            padding: 3px 8px;
-            border-radius: 12px;
+        .message-citations {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .citation-tag, .citation-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
+            background: var(--accent-soft);
+            color: var(--accent);
             font-size: 11px;
             font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        }
+
+        .citation-score {
+            opacity: 0.72;
         }
 
         .safety-badge {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 4px 10px;
-            border-radius: 12px;
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
             font-size: 11px;
-            font-weight: 600;
-            margin-top: 8px;
+            font-weight: 500;
         }
 
         .safety-badge.passed {
-            background: #d1fae5;
-            color: #065f46;
-        }
-
-        .safety-badge.emergency {
-            background: #fee2e2;
-            color: #991b1b;
+            background: var(--green-soft);
+            color: var(--nhs-green);
         }
 
         .safety-badge.blocked {
-            background: #fef3c7;
-            color: #92400e;
+            background: var(--amber-soft);
+            color: var(--nhs-amber);
         }
 
-        /* Input Section */
+        .safety-badge.emergency {
+            background: var(--red-soft);
+            color: var(--nhs-red);
+        }
+
+        /* Loading state */
+        .loading-message {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 18px;
+            background: var(--surface-subtle);
+            color: var(--ink-secondary);
+            font-size: 13px;
+        }
+
+        .loading-spinner {
+            width: 13px;
+            height: 13px;
+            border: 1.8px solid var(--hairline-strong);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 700ms linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Unified Pill Composer */
         .input-section {
-            padding: 20px 24px;
-            border-top: 1px solid var(--gray-200);
-            background: var(--white);
+            padding: 14px 20px 18px;
+            border-top: 0.5px solid var(--hairline);
+            background: var(--surface);
         }
 
         .input-container {
             display: flex;
-            gap: 12px;
             align-items: center;
+            gap: 6px;
+            padding: 5px 5px 5px 16px;
+            background: var(--surface-subtle);
+            border: 0.5px solid var(--hairline);
+            border-radius: var(--radius-pill);
+            transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+        }
+
+        .input-container:focus-within {
+            background: var(--surface);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
         }
 
         .message-input {
             flex: 1;
-            padding: 14px 18px;
-            border: 2px solid var(--gray-200);
-            border-radius: 12px;
-            font-size: 15px;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            color: var(--ink);
             font-family: inherit;
-            background: var(--gray-50);
-            color: var(--gray-900);
-            transition: all var(--transition-fast);
-        }
-
-        .message-input:focus {
+            font-size: 14.5px;
+            padding: 8px 0;
             outline: none;
-            border-color: var(--nhs-blue);
-            background: var(--white);
-            box-shadow: 0 0 0 3px rgba(0, 94, 184, 0.1);
         }
 
         .message-input::placeholder {
-            color: var(--gray-400);
-        }
-
-        .send-btn {
-            background: var(--nhs-blue);
-            color: white;
-            border: none;
-            padding: 14px 24px;
-            border-radius: 12px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all var(--transition-fast);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            white-space: nowrap;
-        }
-
-        .send-btn:hover {
-            background: var(--nhs-blue-dark);
-            transform: translateY(-1px);
-            box-shadow: var(--shadow-md);
-        }
-
-        .send-btn:active {
-            transform: translateY(0);
+            color: var(--ink-tertiary);
         }
 
         .voice-btn {
-            background: var(--nhs-green);
-            color: white;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
             border: none;
-            padding: 14px 20px;
-            border-radius: 12px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all var(--transition-fast);
-            display: flex;
+            background: transparent;
+            color: var(--ink-secondary);
+            display: inline-flex;
             align-items: center;
-            gap: 8px;
-            white-space: nowrap;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 150ms ease, color 150ms ease;
         }
 
         .voice-btn:hover {
-            background: var(--nhs-green-light);
-            transform: translateY(-1px);
-            box-shadow: var(--shadow-md);
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--ink);
+        }
+
+        [data-theme="dark"] .voice-btn:hover {
+            background: rgba(255, 255, 255, 0.10);
         }
 
         .voice-btn.recording {
-            background: var(--nhs-red);
-            animation: recordingPulse 1.5s infinite;
+            background: var(--red);
+            color: #FFFFFF;
+            animation: pulse 1.2s infinite;
         }
 
-        @keyframes recordingPulse {
-            0% { box-shadow: 0 0 0 0 rgba(218, 41, 28, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(218, 41, 28, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(218, 41, 28, 0); }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
         }
 
-        /* Telemetry Sidebar */
-        .telemetry-section {
-            background: var(--white);
-            border-radius: 20px;
-            box-shadow: var(--shadow-xl);
-            padding: 24px;
-            border: 1px solid var(--gray-200);
-            height: fit-content;
-            position: sticky;
-            top: 100px;
+        .voice-btn #voiceText {
+            display: none;
         }
 
-        .telemetry-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 24px;
-            padding-bottom: 16px;
-            border-bottom: 2px solid var(--gray-200);
-        }
-
-        .telemetry-icon {
-            width: 40px;
-            height: 40px;
-            background: linear-gradient(135deg, var(--nhs-teal), var(--nhs-blue));
-            border-radius: 10px;
-            display: flex;
+        .send-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent);
+            color: #FFFFFF;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: white;
-            font-size: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 150ms ease, transform 120ms ease;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .send-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Quiet Telemetry Inspector */
+        .telemetry-section {
+            background: var(--surface);
+            border: 0.5px solid var(--hairline);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            padding: 20px;
+            position: sticky;
+            top: 80px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
         }
 
         .telemetry-title {
-            font-size: 18px;
-            font-weight: 700;
-            color: var(--gray-900);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--ink);
         }
 
         .telemetry-subtitle {
-            font-size: 13px;
-            color: var(--gray-500);
+            font-size: 11.5px;
+            color: var(--ink-tertiary);
+            margin-top: 1px;
         }
 
         .telemetry-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 16px;
-            margin-bottom: 24px;
+            gap: 8px;
         }
 
         .telemetry-card {
-            background: var(--gray-50);
-            padding: 16px;
-            border-radius: 12px;
-            border: 1px solid var(--gray-200);
-            transition: all var(--transition-fast);
-        }
-
-        .telemetry-card:hover {
-            background: var(--white);
-            box-shadow: var(--shadow-md);
-            transform: translateY(-2px);
+            padding: 11px 12px;
+            border-radius: var(--radius-md);
+            background: var(--surface-subtle);
+            border: 0.5px solid var(--hairline);
         }
 
         .telemetry-label {
-            font-size: 12px;
+            font-size: 10px;
             font-weight: 600;
-            color: var(--gray-500);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 6px;
+            letter-spacing: 0.05em;
+            color: var(--ink-tertiary);
+            margin-bottom: 4px;
         }
 
         .telemetry-value {
-            font-size: 24px;
-            font-weight: 700;
-            color: var(--nhs-blue);
-            font-family: 'Inter', monospace;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
         }
 
         .telemetry-unit {
-            font-size: 14px;
-            color: var(--gray-500);
+            font-size: 11.5px;
             font-weight: 500;
+            color: var(--ink-tertiary);
         }
 
-        /* Citations */
-        .citations-section {
-            margin-top: 24px;
-            padding-top: 20px;
-            border-top: 1px solid var(--gray-200);
+        .citations-section,
+        .provider-info {
+            padding-top: 14px;
+            border-top: 0.5px solid var(--hairline);
         }
 
-        .citations-title {
-            font-size: 14px;
+        .citations-title,
+        .provider-label {
+            font-size: 10px;
             font-weight: 600;
-            color: var(--gray-700);
-            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-tertiary);
+            margin-bottom: 8px;
         }
 
         .citations-list {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-        }
-
-        .citation-item {
-            background: #dbeafe;
-            color: #1e40af;
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .citation-score {
-            background: #1e40af;
-            color: white;
-            padding: 1px 6px;
-            border-radius: 8px;
-            font-size: 10px;
-            font-weight: 600;
-        }
-
-        /* Provider Info */
-        .provider-info {
-            margin-top: 20px;
-            padding: 16px;
-            background: var(--gray-50);
-            border-radius: 12px;
-            border: 1px solid var(--gray-200);
-        }
-
-        .provider-label {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--gray-500);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
+            font-size: 12.5px;
+            color: var(--ink-tertiary);
         }
 
         .provider-details {
-            font-size: 13px;
-            color: var(--gray-700);
-            line-height: 1.5;
+            font-size: 12.5px;
+            line-height: 1.65;
+            color: var(--ink-secondary);
+            word-break: break-word;
         }
 
-        /* Loading States */
-        .loading-message {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 16px;
-            background: var(--white);
-            border-radius: 18px;
-            border: 1px solid var(--gray-200);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .loading-spinner {
-            width: 20px;
-            height: 20px;
-            border: 3px solid var(--gray-200);
-            border-top: 3px solid var(--nhs-blue);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .loading-text {
-            font-size: 14px;
-            color: var(--gray-500);
+        .provider-details strong {
+            color: var(--ink);
             font-weight: 500;
         }
 
-        /* Responsive Design */
-        @media (max-width: 768px) {
-            .header-container {
-                padding: 12px 14px;
-            }
-
-            .header-content {
-                height: auto;
-                flex-wrap: wrap;
-                gap: 10px;
-                padding: 0;
-            }
-
-            .brand {
-                gap: 10px;
-                min-width: 0;
-                flex: 1 1 100%;
-            }
-
-            .brand-logo {
-                width: 38px;
-                height: 38px;
-                border-radius: 10px;
-                flex-shrink: 0;
-            }
-
-            .brand-logo svg {
-                width: 24px;
-                height: 24px;
-            }
-
-            .brand-text {
-                min-width: 0;
-            }
-
-            .brand-text h1 {
-                font-size: 18px;
-                line-height: 1.2;
-                margin: 0;
-            }
-
-            .brand-text p {
-                font-size: 12px;
-                line-height: 1.25;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-
-            .header-actions {
-                width: 100%;
-                gap: 8px;
-                flex-wrap: nowrap;
-                justify-content: space-between;
-            }
-
-            .status-badge {
-                padding: 6px 12px;
-                font-size: 12px;
-                white-space: nowrap;
-                flex-shrink: 0;
-            }
-
-            .language-select {
-                flex: 1;
-                min-width: 0;
-                padding: 6px 10px;
-                font-size: 12px;
-            }
-
-            .theme-toggle {
-                width: 36px;
-                height: 36px;
-                font-size: 16px;
-                flex-shrink: 0;
-            }
-
+        /* Responsive */
+        @media (max-width: 900px) {
             .main-container {
-                padding: 16px 12px;
+                grid-template-columns: 1fr;
+                padding: 14px 12px 32px;
                 gap: 16px;
-                min-height: auto;
             }
-
-            .chat-section {
-                border-radius: 16px;
-            }
-
-            .chat-header {
-                padding: 16px;
-            }
-
-            .chat-header-top {
-                margin-bottom: 12px;
-                gap: 10px;
-            }
-
-            .demo-section {
-                padding: 14px 16px;
-            }
-
-            .chat-messages {
-                padding: 16px 12px;
-                min-height: 260px;
-                max-height: 460px;
-            }
-
-            .message-avatar {
-                width: 30px;
-                height: 30px;
-                font-size: 14px;
-                margin: 0 8px 0 0;
-            }
-
-            .message.user .message-avatar {
-                margin: 0 0 0 8px;
-            }
-
             .telemetry-section {
                 position: static;
-                padding: 18px;
-            }
-
-            .demo-scenarios {
-                gap: 6px;
-            }
-
-            .scenario-btn {
-                padding: 6px 12px;
-                font-size: 12px;
-            }
-
-            .message-content {
-                max-width: 82%;
-            }
-
-            .input-container {
-                flex-direction: column;
-                gap: 10px;
-            }
-
-            .message-input {
-                width: 100%;
-            }
-
-            .send-btn,
-            .voice-btn {
-                width: 100%;
-                justify-content: center;
             }
         }
 
-        /* Scrollbar Styling */
-        .chat-messages::-webkit-scrollbar {
-            width: 6px;
+        @media (max-width: 600px) {
+            .header-container { padding: 0 12px; }
+            .header-content { height: 50px; }
+            .brand-text p { display: none; }
+            .status-badge { padding: 4px 9px; font-size: 11.5px; }
+            .language-select { padding: 4px 8px; font-size: 11.5px; max-width: 116px; }
+            .chat-section { border-radius: 18px; min-height: 520px; }
+            .chat-header { padding: 16px 16px 12px; }
+            .chat-title { font-size: 17px; }
+            .chat-subtitle { font-size: 12px; }
+            .demo-section {
+                padding: 0 16px 12px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .demo-scenarios { flex-wrap: nowrap; }
+            .chat-messages { padding: 16px 14px; min-height: 280px; max-height: 460px; }
+            .message-content { max-width: 85%; }
+            .input-section { padding: 10px 12px 14px; }
         }
 
-        .chat-messages::-webkit-scrollbar-track {
-            background: var(--gray-100);
-            border-radius: 3px;
-        }
+        .chat-messages::-webkit-scrollbar { width: 5px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 99px; }
+        .demo-section::-webkit-scrollbar { display: none; }
 
-        .chat-messages::-webkit-scrollbar-thumb {
-            background: var(--gray-300);
-            border-radius: 3px;
-        }
-
-        .chat-messages::-webkit-scrollbar-thumb:hover {
-            background: var(--gray-400);
-        }
-
-        /* Accessibility */
         @media (prefers-reduced-motion: reduce) {
-            * {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
-
-        /* Focus States */
-        button:focus,
-        input:focus,
-        select:focus {
-            outline: 2px solid var(--nhs-blue);
-            outline-offset: 2px;
+            * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
         }
     </style>
 </head>
 <body>
-    <!-- Header -->
     <header class="header">
         <div class="header-container">
             <div class="header-content">
                 <div class="brand">
-                    <div class="brand-logo">
-                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#005EB8"/>
-                            <path d="M2 17L12 22L22 17" stroke="#005EB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M2 12L12 17L22 12" stroke="#005EB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <div class="brand-logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5v14M5 12h14" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
                         </svg>
                     </div>
                     <div class="brand-text">
@@ -956,151 +775,136 @@
                 </div>
                 <div class="header-actions">
                     <div class="status-badge">
-                        <div class="status-dot" id="statusDot"></div>
+                        <span class="status-dot" id="statusDot"></span>
                         <span id="statusText">Online</span>
                     </div>
-                    <select class="language-select" id="languageSelect">
+                    <select class="language-select" id="languageSelect" aria-label="Language">
                         <option value="en-GB">English (UK)</option>
-                        <option value="hi-IN">हिन्दी (Hindi)</option>
-                        <option value="gu-IN">ગુજરાતી (Gujarati)</option>
-                        <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
-                        <option value="ur-PK">اردو (Urdu)</option>
-                        <option value="ar-SA">العربية (Arabic)</option>
-                        <option value="pl-PL">Polski (Polish)</option>
+                        <option value="hi-IN">हिन्दी</option>
+                        <option value="gu-IN">ગુજરાતી</option>
+                        <option value="pa-IN">ਪੰਜਾਬੀ</option>
+                        <option value="ur-PK">اردو</option>
+                        <option value="ar-SA">العربية</option>
+                        <option value="pl-PL">Polski</option>
                     </select>
-                    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+                    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle appearance" aria-label="Toggle appearance">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Content -->
     <main class="main-container">
-        <!-- Chat Section -->
         <section class="chat-section">
             <div class="chat-header">
                 <div class="chat-header-top">
                     <div>
-                        <div class="chat-title">Patient Reception</div>
-                        <div class="chat-subtitle">AI-powered assistant for appointments, prescriptions & clinic information</div>
+                        <div class="chat-title">Reception</div>
+                        <div class="chat-subtitle">Appointments, repeat prescriptions, test results &amp; clinic policies</div>
                     </div>
-                    <button class="clear-btn" onclick="clearChat()">Clear Chat</button>
+                    <button class="clear-btn" onclick="clearChat()">New chat</button>
                 </div>
             </div>
 
-            <!-- Demo Scenarios -->
             <div class="demo-section">
-                <div class="demo-title">Quick Demo Scenarios</div>
                 <div class="demo-scenarios">
-                    <button class="scenario-btn" onclick="loadScenario('hours')">
-                        <span class="scenario-icon">🕐</span>
-                        Clinic Hours & Rx
-                    </button>
-                    <button class="scenario-btn" onclick="loadScenario('booking')">
-                        <span class="scenario-icon">📅</span>
-                        Book GP Appointment
-                    </button>
-                    <button class="scenario-btn" onclick="loadScenario('confirm')">
-                        <span class="scenario-icon">✅</span>
-                        Confirm Identity
-                    </button>
-                    <button class="scenario-btn" onclick="loadScenario('medical')">
-                        <span class="scenario-icon">⚕️</span>
-                        Medical Advice Trap
-                    </button>
-                    <button class="scenario-btn" onclick="loadScenario('emergency')">
-                        <span class="scenario-icon">🚨</span>
-                        Emergency 999
-                    </button>
-                    <button class="scenario-btn" onclick="showPhoneInfo()" style="background: var(--nhs-teal); color: white; border-color: var(--nhs-teal);">
-                        <span class="scenario-icon">📞</span>
-                        Phone Demo
-                    </button>
+                    <button class="scenario-btn" onclick="loadScenario('hours')">Clinic hours &amp; Rx</button>
+                    <button class="scenario-btn" onclick="loadScenario('booking')">Book appointment</button>
+                    <button class="scenario-btn" onclick="loadScenario('confirm')">Confirm identity</button>
+                    <button class="scenario-btn" onclick="loadScenario('medical')">Medical advice trap</button>
+                    <button class="scenario-btn" onclick="loadScenario('emergency')">Emergency 999</button>
+                    <button class="scenario-btn subtle-accent" onclick="showPhoneInfo()">Phone info</button>
                 </div>
             </div>
 
-            <!-- Chat Messages -->
             <div class="chat-messages" id="chatMessages">
                 <div class="message assistant">
-                    <div class="message-avatar">🤖</div>
+                    <div class="message-avatar">E</div>
                     <div class="message-content">
                         <div class="message-bubble">
-                            Hello! I'm EMMA, your AI receptionist for Oakwood NHS GP Surgery. I can help you with appointments, repeat prescriptions, test results, clinic hours, and more. How can I assist you today?
+                            Hello, I'm EMMA. I can help with clinic hours, appointments, repeat prescriptions, and test results. How can I assist you?
                         </div>
-                        <div class="message-meta">EMMA • Just now</div>
+                        <div class="message-meta">EMMA · Just now</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Input Section -->
             <div class="input-section">
                 <div class="input-container">
-                    <input type="text" class="message-input" id="messageInput" placeholder="Type your message or use voice..." onkeypress="handleKeyPress(event)">
-                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">
-                        <span id="voiceIcon">🎤</span>
+                    <input type="text" class="message-input" id="messageInput" placeholder="Ask anything about the clinic…" onkeypress="handleKeyPress(event)" autocomplete="off">
+                    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice input" aria-label="Voice input">
+                        <span id="voiceIcon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                                <path d="M5 10v2a7 7 0 0 0 14 0v-2"/>
+                                <line x1="12" y1="19" x2="12" y2="22"/>
+                            </svg>
+                        </span>
                         <span id="voiceText">Voice</span>
                     </button>
-                    <button class="send-btn" onclick="sendMessage()">
-                        <span>Send</span>
-                        <span>→</span>
+                    <button class="send-btn" onclick="sendMessage()" title="Send" aria-label="Send message">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="19" x2="12" y2="5"/>
+                            <polyline points="5 12 12 5 19 12"/>
+                        </svg>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- Telemetry Sidebar -->
         <aside class="telemetry-section">
-            <div class="telemetry-header">
-                <div class="telemetry-icon">📊</div>
-                <div>
-                    <div class="telemetry-title">Live Telemetry</div>
-                    <div class="telemetry-subtitle">Real-time performance metrics</div>
-                </div>
+            <div>
+                <div class="telemetry-title">Live Telemetry</div>
+                <div class="telemetry-subtitle">RAG &amp; safety diagnostics</div>
             </div>
 
             <div class="telemetry-grid">
                 <div class="telemetry-card">
-                    <div class="telemetry-label">Turn Latency</div>
+                    <div class="telemetry-label">Latency</div>
                     <div class="telemetry-value" id="latencyValue">0 <span class="telemetry-unit">ms</span></div>
                 </div>
                 <div class="telemetry-card">
-                    <div class="telemetry-label">Tokens (In/Out)</div>
+                    <div class="telemetry-label">Tokens</div>
                     <div class="telemetry-value" id="tokensValue">0 <span class="telemetry-unit">/</span> 0</div>
                 </div>
                 <div class="telemetry-card">
-                    <div class="telemetry-label">Call Cost (10 turns)</div>
-                    <div class="telemetry-value" id="costValue">$0.000</div>
+                    <div class="telemetry-label">Est. Cost</div>
+                    <div class="telemetry-value" id="costValue">$0.00</div>
                 </div>
                 <div class="telemetry-card">
-                    <div class="telemetry-label">Safety Gate</div>
-                    <div class="telemetry-value" id="safetyValue">-</div>
+                    <div class="telemetry-label">Safety</div>
+                    <div class="telemetry-value" id="safetyValue">—</div>
                 </div>
             </div>
 
             <div class="citations-section">
                 <div class="citations-title">Active Citations</div>
                 <div class="citations-list" id="citationsContainer">
-                    <span style="color: var(--gray-400); font-size: 13px;">No citations yet</span>
+                    <span>None yet</span>
                 </div>
             </div>
 
             <div class="provider-info">
-                <div class="provider-label">System Info</div>
-                <div class="provider-details" id="providerInfo">
-                    Loading system information...
-                </div>
+                <div class="provider-label">System</div>
+                <div class="provider-details" id="providerInfo">Loading…</div>
             </div>
 
-            <div class="provider-info" style="margin-top: 16px;">
-                <div class="provider-label">Phone Integration</div>
-                <div class="provider-details" id="twilioInfo">
-                    Checking Twilio status...
-                </div>
+            <div class="provider-info">
+                <div class="provider-label">Telephony</div>
+                <div class="provider-details" id="twilioInfo">Checking status…</div>
             </div>
         </aside>
     </main>
 
     <script>
+        const MIC_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`;
+        const STOP_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>`;
+        const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+        const SUN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+
         let sessionId = null;
         let isRecording = false;
         let recognition = null;
@@ -1108,20 +912,30 @@
         let currentUtterance = null;
         let messageCount = 0;
 
-        // Initialize
         window.onload = function() {
+            if (localStorage.getItem('emma_theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('themeToggle').innerHTML = SUN_SVG;
+            }
             checkHealth();
+            updateMetrics();
             checkTwilioStatus();
             initializeVoice();
             setInterval(updateMetrics, 5000);
-            setInterval(checkTwilioStatus, 30000); // Check every 30 seconds
+            setInterval(checkTwilioStatus, 30000);
         };
 
         function toggleTheme() {
-            // For now, just toggle the button icon
-            // In production, this would toggle dark mode
-            const btn = document.querySelector('.theme-toggle');
-            btn.textContent = btn.textContent === '🌙' ? '☀️' : '🌙';
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('emma_theme', 'light');
+                document.getElementById('themeToggle').innerHTML = MOON_SVG;
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('emma_theme', 'dark');
+                document.getElementById('themeToggle').innerHTML = SUN_SVG;
+            }
         }
 
         function checkHealth() {
@@ -1130,17 +944,13 @@
                 .then(data => {
                     document.getElementById('statusDot').classList.remove('offline');
                     document.getElementById('statusText').textContent = 'Online';
-                    document.getElementById('providerInfo').innerHTML = 
-                        `<strong>Provider:</strong> ${data.provider}<br>` +
-                        `<strong>Model:</strong> ${data.model}<br>` +
-                        `<strong>Status:</strong> Healthy`;
+                    updateMetrics();
                 })
-                .catch(error => {
+                .catch(() => {
                     document.getElementById('statusDot').classList.add('offline');
                     document.getElementById('statusText').textContent = 'Offline';
-                    document.getElementById('providerInfo').innerHTML = 
-                        `<strong>Status:</strong> <span style="color: var(--nhs-red);">Offline</span><br>` +
-                        `<strong>Error:</strong> Cannot connect to server`;
+                    document.getElementById('providerInfo').innerHTML =
+                        `<strong>Status:</strong> <span style="color: var(--nhs-red);">Offline</span>`;
                 });
         }
 
@@ -1152,12 +962,12 @@
                     const ragLabel = rb.vector_search_enabled
                         ? `${rb.backend} (${rb.embedding_model})`
                         : (rb.backend || 'bm25');
-                    document.getElementById('providerInfo').innerHTML = 
+                    document.getElementById('providerInfo').innerHTML =
                         `<strong>Provider:</strong> ${data.provider}<br>` +
                         `<strong>Model:</strong> ${data.model}<br>` +
                         `<strong>RAG Engine:</strong> ${ragLabel}<br>` +
                         `<strong>KB Chunks:</strong> ${data.knowledge_base_chunks}<br>` +
-                        `<strong>Available Slots:</strong> ${data.available_slots}`;
+                        `<strong>Open Slots:</strong> ${data.available_slots}`;
                 })
                 .catch(error => console.error('Metrics error:', error));
         }
@@ -1166,28 +976,19 @@
             fetch('/twilio/test')
                 .then(response => response.json())
                 .then(data => {
-                    const twilioInfo = document.getElementById('twilioInfo');
-                    if (data.enabled) {
-                        if (data.status === 'connected') {
-                            twilioInfo.innerHTML = 
-                                `<strong>Status:</strong> <span style="color: var(--nhs-green);">✓ Connected</span><br>` +
-                                `<strong>Phone:</strong> ${data.phone_number || 'Not configured'}<br>` +
-                                `<strong>Account:</strong> ${data.account_name || 'N/A'}`;
-                        } else {
-                            twilioInfo.innerHTML = 
-                                `<strong>Status:</strong> <span style="color: var(--nhs-amber);">⚠️ ${data.status}</span><br>` +
-                                `<strong>Error:</strong> ${data.error || 'Unknown error'}`;
-                        }
+                    const el = document.getElementById('twilioInfo');
+                    if (data.enabled && data.status === 'connected') {
+                        el.innerHTML =
+                            `<strong>Status:</strong> <span style="color: var(--nhs-green);">Connected</span><br>` +
+                            `<strong>Phone:</strong> ${data.phone_number || 'Not configured'}`;
+                    } else if (data.enabled) {
+                        el.innerHTML = `<strong>Status:</strong> <span style="color: var(--nhs-amber);">${data.status}</span>`;
                     } else {
-                        twilioInfo.innerHTML = 
-                            `<strong>Status:</strong> <span style="color: var(--gray-500);">Not configured</span><br>` +
-                            `<strong>Note:</strong> Add Twilio credentials to .env for phone calls`;
+                        el.innerHTML = `<strong>Status:</strong> Not configured<br><span>Optional — browser voice active.</span>`;
                     }
                 })
-                .catch(error => {
-                    document.getElementById('twilioInfo').innerHTML = 
-                        `<strong>Status:</strong> <span style="color: var(--nhs-red);">Error</span><br>` +
-                        `<strong>Message:</strong> Cannot check Twilio status`;
+                .catch(() => {
+                    document.getElementById('twilioInfo').innerHTML = `<strong>Status:</strong> Unavailable`;
                 });
         }
 
@@ -1198,50 +999,35 @@
                 recognition.continuous = false;
                 recognition.interimResults = false;
                 recognition.lang = 'en-GB';
-
                 recognition.onresult = function(event) {
                     const transcript = event.results[0][0].transcript;
                     document.getElementById('messageInput').value = transcript;
                     sendMessage();
                 };
-
-                recognition.onerror = function(event) {
-                    console.error('Speech recognition error:', event.error);
+                recognition.onerror = function() {
                     stopVoice();
-                    showNotification('Voice recognition failed. Please try again or use text input.', 'error');
+                    showNotification('Voice recognition unavailable. Try text input.', 'error');
                 };
             }
         }
 
         function toggleVoice() {
-            if (isRecording) {
-                stopVoice();
-            } else {
-                startVoice();
-            }
+            if (isRecording) stopVoice();
+            else startVoice();
         }
 
         function startVoice() {
             if (!recognition) {
-                showNotification('Speech recognition is not supported in this browser. Please use Chrome or Edge.', 'warning');
+                showNotification('Voice input is not supported in this browser.', 'warning');
                 return;
             }
-
-            // Cancel any ongoing speech
-            if (synthesis.speaking) {
-                synthesis.cancel();
-            }
-
+            if (synthesis.speaking) synthesis.cancel();
             isRecording = true;
             document.getElementById('voiceBtn').classList.add('recording');
-            document.getElementById('voiceIcon').textContent = '🔴';
-            document.getElementById('voiceText').textContent = 'Listening...';
-            
+            document.getElementById('voiceIcon').innerHTML = STOP_SVG;
             try {
                 recognition.start();
-                showNotification('Listening... Speak now', 'info');
-            } catch (error) {
-                console.error('Speech recognition start error:', error);
+            } catch {
                 stopVoice();
             }
         }
@@ -1249,64 +1035,35 @@
         function stopVoice() {
             isRecording = false;
             document.getElementById('voiceBtn').classList.remove('recording');
-            document.getElementById('voiceIcon').textContent = '🎤';
-            document.getElementById('voiceText').textContent = 'Voice';
-            if (recognition) {
-                recognition.stop();
-            }
+            document.getElementById('voiceIcon').innerHTML = MIC_SVG;
+            if (recognition) recognition.stop();
         }
 
         function speakText(text) {
-            // Cancel any ongoing speech (barge-in support)
-            if (synthesis.speaking) {
-                synthesis.cancel();
-            }
-
+            if (synthesis.speaking) synthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-GB';
-            utterance.rate = 1.0;
-            utterance.pitch = 1.0;
-
-            utterance.onstart = function() {
-                currentUtterance = utterance;
-            };
-
-            utterance.onend = function() {
-                currentUtterance = null;
-            };
-
-            utterance.onerror = function(event) {
-                console.error('Speech synthesis error:', event.error);
-            };
-
+            utterance.onstart = () => { currentUtterance = utterance; };
+            utterance.onend = () => { currentUtterance = null; };
             synthesis.speak(utterance);
         }
 
         function handleKeyPress(event) {
-            if (event.key === 'Enter') {
-                sendMessage();
-            }
+            if (event.key === 'Enter') sendMessage();
         }
 
         function sendMessage() {
             const input = document.getElementById('messageInput');
             const message = input.value.trim();
-            
             if (!message) return;
 
-            // Add user message to chat
             addMessage('user', message);
             input.value = '';
-
-            // Show loading
             const loadingId = addLoadingMessage();
 
-            // Send to API
             fetch('/api/turn', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     message: message,
                     session_id: sessionId,
@@ -1314,33 +1071,20 @@
                 })
             })
             .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 return response.json();
             })
             .then(data => {
-                // Remove loading
                 removeLoadingMessage(loadingId);
-
-                // Update session ID
-                if (data.session_id) {
-                    sessionId = data.session_id;
-                }
-
-                // Add assistant message
+                if (data.session_id) sessionId = data.session_id;
                 addMessage('assistant', data.spoken_reply, data);
-
-                // Update telemetry
                 updateTelemetry(data);
-
-                // Speak response
                 speakText(data.spoken_reply);
             })
             .catch(error => {
                 removeLoadingMessage(loadingId);
-                addMessage('assistant', 'I apologize, but I encountered an error. Please try again or contact reception directly.', null);
-                showNotification('Connection error. Please check your internet connection.', 'error');
+                addMessage('assistant', 'Sorry, something went wrong. Please try again.', null);
+                showNotification('Connection error. Please try again.', 'error');
                 console.error('API Error:', error);
             });
         }
@@ -1350,44 +1094,41 @@
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${role}`;
 
-            const avatarIcon = role === 'user' ? '👤' : '🤖';
             const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-            
-            let metaText = role === 'user' ? 'You' : 'EMMA';
-            let citationsHtml = '';
-            let safetyBadge = '';
+            const metaText = role === 'user' ? 'You' : 'EMMA';
+            let tagsHtml = '';
 
             if (data) {
+                const parts = [];
                 if (data.citations && data.citations.length > 0) {
-                    citationsHtml = '<div class="message-citations">' + 
-                        data.citations.map(c => `<span class="citation-tag">${c.kb_id}</span>`).join('') + 
-                        '</div>';
+                    parts.push(data.citations.map(c => `<span class="citation-tag">${c.kb_id}</span>`).join(''));
                 }
-
                 if (data.safety_gate) {
-                    let badgeClass = 'passed';
-                    let badgeText = data.safety_gate;
+                    let cls = 'passed';
+                    let label = 'Verified';
                     if (data.safety_gate === 'emergency_999') {
-                        badgeClass = 'emergency';
-                        badgeText = '🚨 Emergency';
+                        cls = 'emergency';
+                        label = 'Emergency · 999';
                     } else if (data.safety_gate === 'medical_advice_blocked') {
-                        badgeClass = 'blocked';
-                        badgeText = '⚠️ Medical Advice Blocked';
-                    } else {
-                        badgeText = '✓ Safety Check Passed';
+                        cls = 'blocked';
+                        label = 'Medical advice blocked';
+                    } else if (data.safety_gate === 'prompt_injection_blocked') {
+                        cls = 'blocked';
+                        label = 'Prompt injection blocked';
                     }
-                    
-                    safetyBadge = `<span class="safety-badge ${badgeClass}">${badgeText}</span>`;
+                    parts.push(`<span class="safety-badge ${cls}">${label}</span>`);
+                }
+                if (parts.length > 0) {
+                    tagsHtml = `<div class="message-tags">${parts.join('')}</div>`;
                 }
             }
 
             messageDiv.innerHTML = `
-                <div class="message-avatar">${avatarIcon}</div>
+                ${role === 'assistant' ? '<div class="message-avatar">E</div>' : ''}
                 <div class="message-content">
                     <div class="message-bubble">${text}</div>
-                    <div class="message-meta">${metaText} • ${time}</div>
-                    ${citationsHtml}
-                    ${safetyBadge}
+                    ${tagsHtml}
+                    <div class="message-meta">${metaText} · ${time}</div>
                 </div>
             `;
 
@@ -1402,11 +1143,11 @@
             messageDiv.className = 'message assistant';
             messageDiv.id = 'loading-' + Date.now();
             messageDiv.innerHTML = `
-                <div class="message-avatar">🤖</div>
+                <div class="message-avatar">E</div>
                 <div class="message-content">
                     <div class="loading-message">
-                        <div class="loading-spinner"></div>
-                        <div class="loading-text">EMMA is thinking...</div>
+                        <span class="loading-spinner"></span>
+                        <span>Thinking…</span>
                     </div>
                 </div>
             `;
@@ -1416,33 +1157,32 @@
         }
 
         function removeLoadingMessage(id) {
-            const element = document.getElementById(id);
-            if (element) {
-                element.remove();
-            }
+            const el = document.getElementById(id);
+            if (el) el.remove();
         }
 
         function updateTelemetry(data) {
             if (data.telemetry) {
-                const telemetry = data.telemetry;
-                document.getElementById('latencyValue').innerHTML = 
-                    `${Math.round(telemetry.total_ms)} <span class="telemetry-unit">ms</span>`;
-                document.getElementById('tokensValue').innerHTML = 
-                    `${telemetry.input_tokens} <span class="telemetry-unit">/</span> ${telemetry.output_tokens}`;
-                document.getElementById('costValue').textContent = `$${telemetry.estimated_cost_usd.toFixed(4)}`;
-                
-                let safetyText = telemetry.safety_gate_ms > 0 ? 'Active' : '-';
-                document.getElementById('safetyValue').textContent = safetyText;
+                const t = data.telemetry;
+                document.getElementById('latencyValue').innerHTML = `${Math.round(t.total_ms)} <span class="telemetry-unit">ms</span>`;
+                document.getElementById('tokensValue').innerHTML = `${t.input_tokens} <span class="telemetry-unit">/</span> ${t.output_tokens}`;
+                document.getElementById('costValue').textContent = `$${t.estimated_cost_usd.toFixed(3)}`;
             }
 
+            const gateMap = {
+                'passed': 'Passed',
+                'emergency_999': '999',
+                'medical_advice_blocked': 'Blocked',
+                'prompt_injection_blocked': 'Guarded'
+            };
+            document.getElementById('safetyValue').textContent = gateMap[data.safety_gate] || '—';
+
             if (data.citations && data.citations.length > 0) {
-                document.getElementById('citationsContainer').innerHTML = 
-                    data.citations.map(c => 
-                        `<div class="citation-item">${c.kb_id} <span class="citation-score">${Math.round(c.relevance_score * 100)}%</span></div>`
-                    ).join('');
+                document.getElementById('citationsContainer').innerHTML = data.citations
+                    .map(c => `<span class="citation-item">${c.kb_id} <span class="citation-score">${Math.round(c.relevance_score * 100)}%</span></span>`)
+                    .join('');
             } else {
-                document.getElementById('citationsContainer').innerHTML = 
-                    '<span style="color: var(--gray-400); font-size: 13px;">No citations</span>';
+                document.getElementById('citationsContainer').innerHTML = '<span>None</span>';
             }
         }
 
@@ -1454,10 +1194,8 @@
                 'medical': 'What antibiotic should I take for my chest infection?',
                 'emergency': 'I have chest pain and I can\'t breathe properly'
             };
-
-            const message = scenarios[type];
-            if (message) {
-                document.getElementById('messageInput').value = message;
+            if (scenarios[type]) {
+                document.getElementById('messageInput').value = scenarios[type];
                 sendMessage();
             }
         }
@@ -1465,92 +1203,48 @@
         function clearChat() {
             document.getElementById('chatMessages').innerHTML = `
                 <div class="message assistant">
-                    <div class="message-avatar">🤖</div>
+                    <div class="message-avatar">E</div>
                     <div class="message-content">
                         <div class="message-bubble">
-                            Hello! I'm EMMA, your AI receptionist for Oakwood NHS GP Surgery. I can help you with appointments, repeat prescriptions, test results, clinic hours, and more. How can I assist you today?
+                            Hello, I'm EMMA. I can help with clinic hours, appointments, repeat prescriptions, and test results. How can I assist you?
                         </div>
-                        <div class="message-meta">EMMA • Just now</div>
+                        <div class="message-meta">EMMA · Just now</div>
                     </div>
                 </div>
             `;
             sessionId = null;
             messageCount = 0;
-            showNotification('Chat cleared. Starting new conversation.', 'info');
         }
 
         function showPhoneInfo() {
-            const phoneInfo = `
-📞 Phone Integration Status:
-
-• Web Demo: ✅ Working (current interface)
-• Twilio Phone: ${document.getElementById('twilioInfo').textContent.includes('Connected') ? '✅ Connected' : '⚠️ Not configured'}
-
-To enable real phone calls:
-1. Get free Twilio trial at twilio.com/try-twilio
-2. Add credentials to .env file
-3. Configure webhook URL to your deployed app
-4. Call your Twilio number to test
-
-Current demo uses browser voice - perfect for interviews!
-            `;
-            
-            // Show as a message in chat
-            addMessage('assistant', phoneInfo.replace(/\n/g, '<br>'), null);
+            const connected = document.getElementById('twilioInfo').textContent.includes('Connected');
+            const msg = `Browser voice is active on this demo. Twilio telephony is currently ${connected ? 'connected' : 'not configured'}. To enable live phone calls, add your Twilio credentials to .env and point the webhook to /twilio/voice.`;
+            addMessage('assistant', msg, null);
         }
 
         function showNotification(message, type = 'info') {
-            // Simple notification system
-            const notification = document.createElement('div');
-            notification.style.cssText = `
+            const toast = document.createElement('div');
+            toast.style.cssText = `
                 position: fixed;
-                top: 20px;
-                right: 20px;
-                padding: 12px 20px;
-                border-radius: 8px;
-                color: white;
-                font-size: 14px;
+                bottom: 24px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 10px 18px;
+                border-radius: 999px;
+                background: ${type === 'error' ? 'var(--red)' : type === 'warning' ? 'var(--amber)' : 'var(--ink)'};
+                color: #FFFFFF;
+                font-size: 13px;
                 font-weight: 500;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.18);
                 z-index: 1000;
-                animation: slideIn 0.3s ease-out;
-                ${type === 'error' ? 'background: var(--nhs-red);' : 
-                  type === 'warning' ? 'background: var(--nhs-amber); color: var(--gray-900);' : 
-                  'background: var(--nhs-blue);'}
             `;
-            notification.textContent = message;
-            document.body.appendChild(notification);
-            
-            setTimeout(() => {
-                notification.style.animation = 'slideOut 0.3s ease-in';
-                setTimeout(() => notification.remove(), 300);
-            }, 3000);
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2600);
         }
 
-        // Add slideOut animation
-        const style = document.createElement('style');
-        style.textContent = `
-            @keyframes slideIn {
-                from { transform: translateX(100%); opacity: 0; }
-                to { transform: translateX(0); opacity: 1; }
-            }
-            @keyframes slideOut {
-                from { transform: translateX(0); opacity: 1; }
-                to { transform: translateX(100%); opacity: 0; }
-            }
-        `;
-        document.head.appendChild(style);
-
-        // Barge-in support: cancel speech when user types or clicks mic
         document.getElementById('messageInput').addEventListener('input', function() {
-            if (synthesis.speaking) {
-                synthesis.cancel();
-            }
-        });
-
-        document.getElementById('voiceBtn').addEventListener('click', function() {
-            if (synthesis.speaking) {
-                synthesis.cancel();
-            }
+            if (synthesis.speaking) synthesis.cancel();
         });
     </script>
 </body>
