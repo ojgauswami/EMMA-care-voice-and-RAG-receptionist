@@ -1,0 +1,16 @@
+.git/
+.github/
+.venv/
+venv/
+.env
+.env.*
+__pycache__/
+*.pyc
+*.pyo
+.cache/
+.pytest_cache/
+Dockerfile
+render.yaml
+INTERVIEW_BRIEF.md
+PRD.md
+eval/

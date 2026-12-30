@@ -3,7 +3,13 @@ EMMA-Care Voice & RAG Receptionist - Agent Tools
 Verified tools for appointment booking, prescriptions, and triage
 """
 
-import sqlite3
+try:
+    import sqlite3
+    HAS_SQLITE = True
+except ImportError:
+    sqlite3 = None
+    HAS_SQLITE = False
+
 import uuid
 import time
 from datetime import datetime, timedelta
@@ -16,7 +22,11 @@ class ToolExecutor:
     
     def __init__(self, db_path: str = "app/clinic_state.db"):
         self.db_path = db_path
-        self._init_database()
+        self._mem_bookings: Dict[str, Dict[str, Any]] = {}
+        self._mem_prescriptions: Dict[str, Dict[str, Any]] = {}
+        self._mem_triage: Dict[str, Dict[str, Any]] = {}
+        if HAS_SQLITE:
+            self._init_database()
         self.available_slots = self._generate_slots()
     
     def _init_database(self):
@@ -160,6 +170,20 @@ class ToolExecutor:
         
         # Generate booking ID
         booking_id = f"NHS-{uuid.uuid4().hex[:8].upper()}"
+
+        if not HAS_SQLITE:
+            slot.available = False
+            self._mem_bookings[booking_id] = {
+                "booking_id": booking_id,
+                "patient_name": patient_name,
+                "dob": dob,
+                "slot_id": slot_id,
+                "doctor": slot.doctor,
+                "appointment_time": slot.datetime,
+                "status": "confirmed",
+                "created_at": datetime.now().isoformat(),
+            }
+            return BookingResult(success=True, booking_id=booking_id, slot=slot, error=None)
         
         # Save to database
         conn = sqlite3.connect(self.db_path)
@@ -205,6 +229,24 @@ class ToolExecutor:
         
         # Generate reference ID
         reference_id = f"RX-{uuid.uuid4().hex[:6].upper()}"
+
+        if not HAS_SQLITE:
+            self._mem_prescriptions[reference_id] = {
+                "reference_id": reference_id,
+                "patient_name": patient_name,
+                "medication": medication,
+                "pharmacy": pharmacy,
+                "status": "pending",
+                "created_at": datetime.now().isoformat(),
+            }
+            return PrescriptionResult(
+                success=True,
+                reference_id=reference_id,
+                medication=medication,
+                pharmacy=pharmacy,
+                estimated_time="48 working hours",
+                error=None
+            )
         
         # Save to database
         conn = sqlite3.connect(self.db_path)
@@ -249,6 +291,24 @@ class ToolExecutor:
             priority = "urgent"
         elif any(word in reason.lower() for word in ["medical advice", "diagnosis", "medication"]):
             priority = "high"
+
+        if not HAS_SQLITE:
+            self._mem_triage[ticket_id] = {
+                "ticket_id": ticket_id,
+                "reason": reason,
+                "priority": priority,
+                "patient_info": patient_info,
+                "status": "pending",
+                "created_at": datetime.now().isoformat(),
+            }
+            return TriageTicket(
+                ticket_id=ticket_id,
+                reason=reason,
+                priority=priority,
+                patient_info=patient_info,
+                created_at=datetime.now().isoformat(),
+                status="pending"
+            )
         
         # Save to database
         conn = sqlite3.connect(self.db_path)
@@ -279,6 +339,8 @@ class ToolExecutor:
     
     def get_booking(self, booking_id: str) -> Optional[Dict[str, Any]]:
         """Retrieve a booking by ID"""
+        if not HAS_SQLITE:
+            return self._mem_bookings.get(booking_id)
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
@@ -301,6 +363,8 @@ class ToolExecutor:
     
     def get_prescription(self, reference_id: str) -> Optional[Dict[str, Any]]:
         """Retrieve a prescription by reference ID"""
+        if not HAS_SQLITE:
+            return self._mem_prescriptions.get(reference_id)
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         

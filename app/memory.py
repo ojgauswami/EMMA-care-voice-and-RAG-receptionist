@@ -3,7 +3,13 @@ EMMA-Care Voice & RAG Receptionist - Memory Management
 3-tier session memory: verbatim turns + rolling summary + extracted slots
 """
 
-import sqlite3
+try:
+    import sqlite3
+    HAS_SQLITE = True
+except ImportError:
+    sqlite3 = None
+    HAS_SQLITE = False
+
 import json
 import time
 from datetime import datetime
@@ -16,7 +22,9 @@ class MemoryManager:
     
     def __init__(self, db_path: str = "app/clinic_state.db"):
         self.db_path = db_path
-        self._init_database()
+        self._mem_sessions: Dict[str, SessionState] = {}
+        if HAS_SQLITE:
+            self._init_database()
     
     def _init_database(self):
         """Initialize sessions table"""
@@ -39,6 +47,18 @@ class MemoryManager:
         """Get existing session or create new one"""
         if session_id is None:
             session_id = f"session_{int(time.time())}_{id(self)}"
+
+        if not HAS_SQLITE:
+            if session_id not in self._mem_sessions:
+                self._mem_sessions[session_id] = SessionState(
+                    session_id=session_id,
+                    turns=[],
+                    slots={},
+                    summary="",
+                    created_at=datetime.now().isoformat(),
+                    last_updated=datetime.now().isoformat()
+                )
+            return self._mem_sessions[session_id]
         
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
@@ -65,6 +85,9 @@ class MemoryManager:
     
     def _save_session(self, session: SessionState):
         """Save session state to database"""
+        if not HAS_SQLITE:
+            self._mem_sessions[session.session_id] = session
+            return
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
@@ -216,6 +239,9 @@ class MemoryManager:
     
     def clear_session(self, session_id: str):
         """Clear session data (for privacy/GDPR)"""
+        if not HAS_SQLITE:
+            self._mem_sessions.pop(session_id, None)
+            return
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
