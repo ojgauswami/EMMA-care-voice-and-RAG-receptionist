@@ -147,7 +147,7 @@ def get_llm_decision(message: str, context: str, session_context: str = "") -> t
     
     # If no LLM client, use deterministic fallback
     if client is None:
-        return deterministic_fallback(message, context)
+        return deterministic_fallback(message, context, session_context)
     
     try:
         # Build prompt
@@ -219,7 +219,7 @@ If they need urgent GP callback, include tool_name "escalate_to_gp_callback"."""
         return deterministic_fallback(message, context)
 
 
-def deterministic_fallback(message: str, context: str) -> tuple[LLMDecision, dict]:
+def deterministic_fallback(message: str, context: str, session_context: str = "") -> tuple[LLMDecision, dict]:
     """
     Deterministic fallback when LLM is unavailable.
     Uses regex and keyword rules aligned with SafetyGuard and RAGEngine.
@@ -318,11 +318,36 @@ def deterministic_fallback(message: str, context: str) -> tuple[LLMDecision, dic
             requires_human=True
         ), _meta()
 
-    # 5. Booking identity / specific slot confirmation
+    # 4b. Common symptoms in English or Hinglish -> safe, helpful guidance + offer GP booking
+    symptom_patterns = [
+        r"\bpet\s+me(?:in)?\s+dard\b", r"\bsir\s+dard\b", r"\bsar\s+dard\b",
+        r"\bbukhar\b", r"\bkhansi\b", r"\bchukkar\b", r"\bdard\b",
+        r"\bstomach\s+(?:pain|ache)\b", r"\bheadache\b", r"\bfever\b",
+        r"\bcough\b", r"\bcold\b", r"\bpain\b", r"\bvomit(?:ing)?\b",
+        r"\bdizziness\b", r"\bsore\s+throat\b", r"\bnot\s+feeling\s+well\b",
+    ]
+    if any(_re.search(p, message_lower) for p in symptom_patterns):
+        return LLMDecision(
+            intent=IntentType.BOOK_APPOINTMENT,
+            urgency=UrgencyLevel.URGENT,
+            spoken_reply="I'm sorry you're not feeling well. I can't give medical advice, but I can help you book an appointment with a GP or nurse. If it feels urgent or severe, please call NHS 111—or 999 in an emergency. Would you like me to check today's slots?",
+            tool_call={"tool_name": "check_appointment_slots", "tool_args": {}},
+            citations=[
+                Citation(kb_id="KB_APPT_02", relevance_score=0.9),
+                Citation(kb_id="KB_SAFETY_07", relevance_score=0.9),
+            ],
+            confidence=0.88,
+            requires_human=False
+        ), _meta()
+
+    # 5. Booking identity / specific slot confirmation (supports natural replies like "Om 2025" or "Name gauswami ompuri birthday date 2005")
     slot_match = _re.search(r"\b(SLOT-\d+)\b", message, _re.IGNORECASE)
     has_dob = bool(_re.search(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", message))
-    has_name = "name is" in message_lower or "date of birth" in message_lower or "dob" in message_lower
-    if slot_match or (has_name and has_dob):
+    has_year = bool(_re.search(r"\b(19\d{2}|20\d{2})\b", message))
+    has_name = any(p in message_lower for p in ["name is", "my name", "name ", "date of birth", "dob", "birthday", "birth"])
+    asked_for_identity = "name and date of birth" in (session_context or "").lower()
+
+    if slot_match or (has_name and (has_dob or has_year)) or (asked_for_identity and (has_dob or has_year)):
         tool_args = {}
         if slot_match:
             tool_args["slot_id"] = slot_match.group(1).upper()
@@ -330,13 +355,27 @@ def deterministic_fallback(message: str, context: str) -> tuple[LLMDecision, dic
             dob_m = _re.search(r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b", message)
             if dob_m:
                 tool_args["dob"] = dob_m.group(1)
-        name_m = _re.search(r"name\s+is\s+([A-Za-z]+(?:\s+[A-Za-z]+)?)", message, _re.IGNORECASE)
+        elif has_year:
+            yr_m = _re.search(r"\b(19\d{2}|20\d{2})\b", message)
+            if yr_m:
+                tool_args["dob"] = yr_m.group(1)
+        name_m = _re.search(r"(?:name\s+is|my\s+name\s+is|name)\s+([A-Za-z]+(?:\s+[A-Za-z]+)?)", message, _re.IGNORECASE)
         if name_m:
             tool_args["patient_name"] = name_m.group(1).strip()
+        elif asked_for_identity:
+            cleaned_name = _re.sub(r"\b(19\d{2}|20\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|dob|birthday|birth|date|is|my|name)\b", "", message, flags=_re.IGNORECASE).strip(" ,.-")
+            if cleaned_name:
+                tool_args["patient_name"] = cleaned_name
+
+        reply_name = f", {tool_args['patient_name']}" if tool_args.get("patient_name") else ""
         return LLMDecision(
             intent=IntentType.BOOK_APPOINTMENT,
             urgency=UrgencyLevel.ROUTINE,
-            spoken_reply="Thank you, I have your details and am confirming your appointment booking now.",
+            spoken_reply=(
+                f"Thank you{reply_name}. I have your details and am confirming your booking for {tool_args['slot_id']} now."
+                if tool_args.get("slot_id") else
+                f"Thank you{reply_name}, I've noted your details. Please share your preferred slot (for example, SLOT-0001) and I'll confirm your appointment."
+            ),
             tool_call={"tool_name": "book_appointment", "tool_args": tool_args},
             citations=[Citation(kb_id="KB_APPT_02", relevance_score=0.9)],
             confidence=0.9,
