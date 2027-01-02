@@ -724,6 +724,7 @@
                 </svg>
                 <span class="label-text">New</span>
             </button>
+            <button class="icon-btn round" id="soundToggle" onclick="toggleSound()" title="Voice replies on" aria-label="Toggle voice replies"></button>
             <button class="icon-btn round" id="themeToggle" onclick="toggleTheme()" title="Appearance" aria-label="Toggle appearance"></button>
             <button class="icon-btn" onclick="toggleInspector(true)" title="Inspector" aria-label="Open inspector">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -858,16 +859,85 @@
         const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
         const SUN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
 
+        const SOUND_ON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+        const SOUND_OFF_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+
         let sessionId = null;
         let isRecording = false;
+        let voiceEnabled = localStorage.getItem('emma_voice') !== 'off';
         let recognition = null;
-        let synthesis = window.speechSynthesis;
+        let synthesis = window.speechSynthesis || null;
+        let availableVoices = [];
+
+        function loadVoices() {
+            if (!synthesis) return;
+            availableVoices = synthesis.getVoices() || [];
+        }
+        if (synthesis) {
+            loadVoices();
+            if ('onvoiceschanged' in synthesis) {
+                synthesis.onvoiceschanged = loadVoices;
+            }
+        }
+
+        function pickNaturalVoice(lang) {
+            if (!availableVoices.length) loadVoices();
+            const target = (lang || 'en-GB').toLowerCase();
+            const base = target.split('-')[0];
+            const preferred = [
+                'google uk english female',
+                'libby', 'sonia', 'maisie',
+                'serena', 'martha', 'kate', 'stephanie',
+                'samantha', 'karen', 'moira', 'tessa',
+                'aria', 'jenny', 'ava', 'emma',
+                'natural', 'neural', 'enhanced', 'premium'
+            ];
+
+            const byLang = availableVoices.filter(v => (v.lang || '').toLowerCase() === target);
+            const byBase = byLang.length ? byLang : availableVoices.filter(v => (v.lang || '').toLowerCase().startsWith(base));
+            const pool = byBase.length ? byBase : availableVoices;
+
+            for (const name of preferred) {
+                const match = pool.find(v => (v.name || '').toLowerCase().includes(name));
+                if (match) return match;
+            }
+            return pool.find(v => !v.localService) || pool[0] || null;
+        }
+
+        function cleanForSpeech(text) {
+            return String(text || '')
+                .replace(/https?:\/\/\S+/g, '')
+                .replace(/\b999\b/g, 'nine nine nine')
+                .replace(/\b111\b/g, 'one one one')
+                .replace(/[•·*_#`~]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function updateSoundIcon() {
+            const btn = document.getElementById('soundToggle');
+            if (!btn) return;
+            btn.innerHTML = voiceEnabled ? SOUND_ON_SVG : SOUND_OFF_SVG;
+            btn.title = voiceEnabled ? 'Voice replies on' : 'Voice replies muted';
+            btn.setAttribute('aria-label', btn.title);
+        }
+
+        function toggleSound() {
+            voiceEnabled = !voiceEnabled;
+            localStorage.setItem('emma_voice', voiceEnabled ? 'on' : 'off');
+            if (!voiceEnabled && synthesis && synthesis.speaking) {
+                synthesis.cancel();
+            }
+            updateSoundIcon();
+            showToast(voiceEnabled ? 'Voice replies on' : 'Voice replies muted');
+        }
 
         window.onload = function() {
             document.getElementById('voiceIcon').innerHTML = MIC_SVG;
             const isDark = localStorage.getItem('emma_theme') === 'dark';
             if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
             document.getElementById('themeToggle').innerHTML = isDark ? SUN_SVG : MOON_SVG;
+            updateSoundIcon();
 
             checkHealth();
             updateMetrics();
@@ -953,13 +1023,43 @@
                 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
                 recognition = new SR();
                 recognition.continuous = false;
-                recognition.interimResults = false;
-                recognition.lang = 'en-GB';
+                recognition.interimResults = true;
+                recognition.lang = document.getElementById('languageSelect').value || 'en-GB';
+
                 recognition.onresult = (e) => {
-                    document.getElementById('messageInput').value = e.results[0][0].transcript;
-                    sendMessage();
+                    let interim = '';
+                    let finalText = '';
+                    for (let i = e.resultIndex; i < e.results.length; i++) {
+                        const chunk = e.results[i][0].transcript;
+                        if (e.results[i].isFinal) finalText += chunk;
+                        else interim += chunk;
+                    }
+                    const input = document.getElementById('messageInput');
+                    if (finalText.trim()) {
+                        input.value = finalText.trim();
+                        stopVoice();
+                        sendMessage();
+                    } else if (interim) {
+                        input.value = interim;
+                    }
                 };
-                recognition.onerror = () => stopVoice();
+
+                recognition.onerror = (e) => {
+                    stopVoice();
+                    if (e && e.error === 'not-allowed') {
+                        showToast('Microphone permission denied.');
+                    } else if (e && e.error !== 'no-speech' && e.error !== 'aborted') {
+                        showToast('Could not hear clearly. Please try again.');
+                    }
+                };
+
+                recognition.onend = () => {
+                    if (isRecording) {
+                        isRecording = false;
+                        document.getElementById('voiceBtn').classList.remove('recording');
+                        document.getElementById('voiceIcon').innerHTML = MIC_SVG;
+                    }
+                };
             }
         }
 
@@ -970,13 +1070,15 @@
 
         function startVoice() {
             if (!recognition) {
-                showToast('Voice input is not supported in this browser.');
+                showToast('Voice input requires Chrome, Edge, or Safari.');
                 return;
             }
-            if (synthesis.speaking) synthesis.cancel();
+            if (synthesis && synthesis.speaking) synthesis.cancel();
+            recognition.lang = document.getElementById('languageSelect').value || 'en-GB';
             isRecording = true;
             document.getElementById('voiceBtn').classList.add('recording');
             document.getElementById('voiceIcon').innerHTML = STOP_SVG;
+            document.getElementById('messageInput').placeholder = 'Listening…';
             try { recognition.start(); } catch { stopVoice(); }
         }
 
@@ -984,14 +1086,25 @@
             isRecording = false;
             document.getElementById('voiceBtn').classList.remove('recording');
             document.getElementById('voiceIcon').innerHTML = MIC_SVG;
-            if (recognition) recognition.stop();
+            document.getElementById('messageInput').placeholder = 'Message EMMA';
+            if (recognition) {
+                try { recognition.stop(); } catch {}
+            }
         }
 
         function speakText(text) {
-            if (!synthesis) return;
+            if (!voiceEnabled || !synthesis) return;
+            const spoken = cleanForSpeech(text);
+            if (!spoken) return;
             if (synthesis.speaking) synthesis.cancel();
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = document.getElementById('languageSelect').value || 'en-GB';
+            const lang = document.getElementById('languageSelect').value || 'en-GB';
+            const u = new SpeechSynthesisUtterance(spoken);
+            u.lang = lang;
+            const chosen = pickNaturalVoice(lang);
+            if (chosen) u.voice = chosen;
+            u.rate = 0.96;
+            u.pitch = 1.0;
+            u.volume = 1.0;
             synthesis.speak(u);
         }
 
